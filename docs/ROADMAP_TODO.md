@@ -24,7 +24,8 @@ Open Source Scout is evolving to serve **students and early contributors** with 
 ├── [EPIC 4] Multi-User Identity & Pipeline Bug Fixes
 ├── [EPIC 5] Workspaces Isolation & Zero-Knowledge Vault
 ├── [EPIC 6] Student-First UI Simplification
-└── [EPIC 7] Student Contributor Onboarding & Guidance
+├── [EPIC 7] Student Contributor Onboarding & Guidance
+└── [EPIC 8] 4-Layer Performance, Code Quality & Architecture Cleanup
 ```
 
 ---
@@ -39,8 +40,9 @@ _Goal: Separate production student users from active contributor testing._
   - Update `apps/web/vite.config.ts` to dynamically accept `--base` and `--outDir` for dev vs prod builds.
 - [ ] **1.2 Dual Supabase Project Configuration:**
   - **Prod Supabase:** `sskncjaaiuexwsdkmjpf` (stable student data).
-  - **Dev Supabase:** New secondary instance (for testing breaking migrations & new functions).
-  - Add repository secrets: `PROD_SUPABASE_URL`, `PROD_SUPABASE_ANON_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_ANON_KEY`.
+  - **Dev Supabase:** `mckgfmdikscqzylqgxwv` (testing migrations, edge functions & GitHub OAuth).
+  - Add `.env.example` templates (`apps/web/.env.example`, `supabase/.env.example`) with zero hardcoded keys.
+  - Add repository secrets: `PROD_SUPABASE_URL`, `PROD_SUPABASE_ANON_KEY`, `DEV_SUPABASE_URL`, `DEV_SUPABASE_ANON_KEY`, `SUPABASE_ACCESS_TOKEN`.
 - [ ] **1.3 GitHub Actions Workflow Tag Routing:**
   - `dev-*` tags: Run tests ➔ deploy edge functions to Dev Supabase ➔ build frontend to `/dev`.
   - `v*` (SemVer) tags / `main` merges: Run validation ➔ push migrations & functions to Prod Supabase ➔ build frontend to root.
@@ -89,6 +91,32 @@ _Goal: Eliminate redundant tables, remove local MCP tables from cloud DB, keep D
 - [ ] **3.5 Discovery Transient Policy (Garbage Collection):**
   - Discovery candidates remain purely in-memory / `sessionStorage`.
   - Only explicitly claimed issues are inserted into `tracked_issues`, keeping DB size microscopic.
+- [ ] **3.6 Composite Database Indexing & Narrow Queries:**
+  - Add composite B-Tree index `(user_id, state, updated_at DESC)` on `tracked_issues`.
+  - Add unique index `(user_id, github_issue_url)` on `tracked_issues`.
+  - Add composite index `(user_id, repo_name, created_at DESC)` on `engagement_log`.
+  - Add index `(user_id, workspace_id, sort_order)` on `workspace_links`.
+  - Replace `select('*')` queries with explicit column projections to cut memory & JSON payload size.
+
+---
+
+### [EPIC 8] 4-Layer Performance, Code Quality & Architecture Cleanup
+
+_Goal: Eliminate code smells, magic strings, network waterfalls, and cleanly separate Web (Cloud/BYOB) from Local MCP._
+
+- [ ] **8.1 Code Quality & Constants (`as const` / Zero Magic Strings):**
+  - Centralize all state literals (`CLAIMED`, `ASSIGNED`, `REVIEW`, `MERGED`, `DROPPED`), storage keys, and config in `apps/web/src/constants/index.ts` and `supabase/functions/_shared/constants.ts`.
+  - Centralize all env/BYOB resolution in `apps/web/src/config/env.ts`.
+  - Extract shared helpers: `extractFunctionError()` on frontend and `withAuth()` CORS/error wrapper on Edge Functions.
+- [ ] **8.2 Directory & Structural Cleanup:**
+  - Merge duplicate `apps/web/src/context/` + `apps/web/src/contexts/` into `apps/web/src/contexts/`.
+  - Merge `apps/web/src/types.ts` + `apps/web/src/types/` into `apps/web/src/types/`.
+  - Keep `apps/web` (Cloud/BYOB UI) and `packages/scout-mcp` (Local Agent) 100% decoupled.
+- [ ] **8.3 Network & Application Layer Optimization:**
+  - Eliminate the 3x redundant fetch in `MissionControl.tsx` (1 indexed query after `tracked_issues` unification).
+  - Cache user profile in `AuthContext` instead of re-fetching per page/action.
+  - Add `AbortController` to cancel stale discovery searches and trim response payloads.
+  - Extract `services/pipelineService.ts` and `hooks/usePipeline.ts` out of `MissionControl.tsx` (<200-line view component).
 
 ---
 
