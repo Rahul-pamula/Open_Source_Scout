@@ -60,6 +60,9 @@ npm install
 
 ### 3. Local Development
 
+1. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in your **Dev** Supabase credentials (never commit `.env.local` or real secrets).
+2. Start the frontend development server:
+
 ```bash
 # Start the frontend development server
 cd apps/web
