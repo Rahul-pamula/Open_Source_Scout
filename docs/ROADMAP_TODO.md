@@ -25,7 +25,8 @@ Open Source Scout is evolving to serve **students and early contributors** with 
 ├── [EPIC 5] Workspaces Isolation & Zero-Knowledge Vault
 ├── [EPIC 6] Student-First UI Simplification
 ├── [EPIC 7] Student Contributor Onboarding & Guidance
-└── [EPIC 8] 4-Layer Performance, Code Quality & Architecture Cleanup
+├── [EPIC 8] 4-Layer Performance, Code Quality & Architecture Cleanup
+└── [EPIC 9] Discovery Quality, AI Quotas & Local MCP Hardening
 ```
 
 ---
@@ -185,13 +186,35 @@ _Goal: Help beginners with zero Git or coding experience make their first open-s
 
 ---
 
+### [EPIC 9] Discovery Quality, AI Quotas & Local MCP Hardening
+
+_Goal: Consolidate all remaining Discovery UX, AI rate-limiting, and Local Scout MCP production tasks into one clean flow._
+
+- [ ] **9.1 Discovery Feed Quality & UX (from #878, #879, #995–#998):**
+  - Replace misleading `UNEVALUATED` badge on `IssueCard.tsx` with heuristic match tier (`High Match`, `Medium Match`, `Potential Match`).
+  - Add on-demand `✨ Quick Check` AI evaluation button per `IssueCard` (avoids burning batch quota).
+  - Add repository diversity limiter (max 2 issues per repo in top 20) in `useIssueDiscovery.ts`.
+  - Scan issue title and body snippets (first 500 chars) for framework keywords in `relevanceScorer.ts`.
+- [ ] **9.2 AI Evaluation Quotas & Caching (from #877, #999):**
+  - Implement token bucket `AIRateLimiter` (RPM/RPD quotas) in `supabase/functions/_shared/aiRateLimiter.ts`.
+  - Support batched micro-evaluation (top 3 issues in 1 prompt) + evaluation caching.
+- [ ] **9.3 Local Scout MCP Production Hardening (from #990–#994):**
+  - **Security (`guardrails.ts`):** Block dangerous/destructive shell commands (`rm -rf /`, `curl | bash`, `~/.ssh` access, force-push `main`).
+  - **Anti-Loop (`guardrails.ts`):** Add `LoopDetector` to halt 3x consecutive identical tool calls.
+  - **Stealth Git (`git.ts`):** Auto-append `.scout-tmp/`, `.scout/`, `STATE.md` to `.git/info/exclude` on worktree creation.
+  - **Disk Quota (`git.ts`):** Enforce 5 GB LRU disk ceiling for `.scout-tmp/worktrees`.
+  - **One-Click Setup (`cli.ts`):** Add `scout-mcp install --client=<cursor|claude|antigravity|all>` auto-configurator.
+
+---
+
 ## 📌 Implementation Priority Roadmap
 
-| Phase       | Milestone                    | Primary Deliverable                                                           |
-| :---------- | :--------------------------- | :---------------------------------------------------------------------------- |
-| **Phase 1** | **Bug Fixes & User Token**   | Fix multi-user GitHub token posting & pipeline state transitions              |
-| **Phase 2** | **Service Consolidation**    | Merge 7 Edge Functions ➔ 3 consolidated services                              |
-| **Phase 3** | **Schema Cleanup**           | Consolidate `tasks` into `tracked_issues`, drop dead MCP tables               |
-| **Phase 4** | **Dual CI/CD Deployment**    | Setup `dev-*` vs `v*` GitHub Actions tags & dual Pages builds                 |
-| **Phase 5** | **UI & Workspaces Polish**   | Student-first landing page + encrypted workspace credentials with pencil edit |
-| **Phase 6** | **Student Onboarding Guide** | Publish `STUDENT_START_HERE.md` and in-app beginner tips                      |
+| Phase       | Milestone                         | Primary Deliverable                                                                    |
+| :---------- | :-------------------------------- | :------------------------------------------------------------------------------------- |
+| **Phase 1** | **Code Foundation & Constants**   | Centralize `config/env.ts`, `constants.ts` (`as const`), merge `context/` & `types/`   |
+| **Phase 2** | **Bug Fixes & User Token**        | Fix multi-user GitHub token posting & pipeline state transitions                       |
+| **Phase 3** | **Service Consolidation**         | Merge Edge Functions into `discovery`, `pipeline`, and `agent`                         |
+| **Phase 4** | **Schema Cleanup & Indexing**     | Consolidate `tasks` ➔ `tracked_issues`, composite B-Tree indexes, 5-table schema       |
+| **Phase 5** | **Dual CI/CD Deployment**         | Setup `dev-*` vs `v*` GitHub Actions tags & dual Pages builds                          |
+| **Phase 6** | **UI, Discovery & Vault Polish**  | Student-first login, Discovery diversity/badges (#995–#998), pencil-edit AES-256 Vault |
+| **Phase 7** | **MCP Hardening & Student Guide** | Local MCP guardrails/installer (#990–#994) & publish `STUDENT_START_HERE.md`           |
