@@ -1,6 +1,8 @@
 # Open Source Scout: Enterprise Engineering Audit & Improvement Roadmap
 
 > **Single Source of Truth:** Evidence-based, dependency-ordered roadmap combining our product vision (Multi-Tenant Cloud + BYOB, Dual Dev/Prod CI/CD, 3-Service Backend, 5-Table Schema, Student-First UX, Local Scout MCP) with findings from the full repository audit.
+>
+> **Step-by-Step Issue Rule:** Do **not** create dozens of GitHub issues all at once. Create small, focused issues **only for the active step** we are currently working on, solve and merge them via PRs, and only then create issues for the next step.
 
 ---
 
