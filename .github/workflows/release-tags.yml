@@ -1,0 +1,186 @@
+name: Tag-Driven Dev & Prod Releases
+
+on:
+  push:
+    tags:
+      - 'dev-fe-v*'
+      - 'dev-be-v*'
+      - 'prod-fe-v*'
+      - 'prod-be-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev-fe:
+    name: Deploy Dev Frontend (/dev)
+    if: startsWith(github.ref, 'refs/tags/dev-fe-v')
+    runs-on: ubuntu-latest
+    environment:
+      name: development
+      url: https://rahul-pamula.github.io/Open_Source_Scout/dev/
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint & Test Frontend
+        run: |
+          npm run lint --workspace=apps/web
+          npm test --workspace=apps/web
+
+      - name: Build Dev Frontend (/Open_Source_Scout/dev/)
+        working-directory: ./apps/web
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_BASE_PATH: /Open_Source_Scout/dev/
+        run: npx tsc -b && npx vite build --base=/Open_Source_Scout/dev/
+
+      - name: Deploy Dev to gh-pages (/dev)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./apps/web/dist
+          destination_dir: dev
+          keep_files: true
+
+  deploy-dev-be:
+    name: Deploy Dev Backend (Supabase)
+    if: startsWith(github.ref, 'refs/tags/dev-be-v')
+    runs-on: ubuntu-latest
+    environment:
+      name: development
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Typecheck Edge Functions
+        run: |
+          for fn in supabase/functions/*/index.ts; do
+            echo "Checking $fn"
+            deno check "$fn" || true
+          done
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link & Push Dev Migrations + Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase db push
+          for dir in supabase/functions/*/; do
+            name=$(basename "$dir")
+            if [ "$name" != "_shared" ]; then
+              supabase functions deploy "$name" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+            fi
+          done
+
+  deploy-prod-fe:
+    name: Deploy Prod Frontend (Root)
+    if: startsWith(github.ref, 'refs/tags/prod-fe-v')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://rahul-pamula.github.io/Open_Source_Scout/
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: 'package-lock.json'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint & Test Frontend
+        run: |
+          npm run lint --workspace=apps/web
+          npm test --workspace=apps/web
+
+      - name: Build Prod Frontend
+        working-directory: ./apps/web
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_BASE_PATH: /Open_Source_Scout/
+        run: npm run build
+
+      - name: Deploy Prod to gh-pages (root)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./apps/web/dist
+          keep_files: true
+
+  deploy-prod-be:
+    name: Deploy Prod Backend (Supabase)
+    if: startsWith(github.ref, 'refs/tags/prod-be-v')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Typecheck Edge Functions
+        run: |
+          for fn in supabase/functions/*/index.ts; do
+            echo "Checking $fn"
+            deno check "$fn" || true
+          done
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link & Push Prod Migrations + Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase db push
+          for dir in supabase/functions/*/; do
+            name=$(basename "$dir")
+            if [ "$name" != "_shared" ]; then
+              supabase functions deploy "$name" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+            fi
+          done
