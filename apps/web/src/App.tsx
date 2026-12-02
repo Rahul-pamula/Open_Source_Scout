@@ -28,22 +28,22 @@ function ProtectedRoute({
   const { user, userProfile, loading } = useAuth();
   const location = useLocation();
 
-  if (!hasSupabaseConfig()) return <Navigate to="/connect" replace />;
+  if (!hasSupabaseConfig()) return <Navigate to="/signin" replace />;
   if (loading)
     return (
       <div className="flex min-h-screen items-center justify-center text-zinc-500 font-mono text-sm">
         Loading session...
       </div>
     );
-  if (!user) return <Navigate to="/connect" replace />;
+  if (!user) return <Navigate to="/signin" replace />;
 
   const hasCompletedOnboarding = !!(userProfile?.bio?.trim() && userProfile?.github_handle?.trim());
 
   if (requireOnboarding && !hasCompletedOnboarding) {
-    return <Navigate to="/onboarding" replace />;
+    return <Navigate to="/signin/onboard" replace />;
   }
 
-  if (!requireOnboarding && hasCompletedOnboarding && location.pathname === '/onboarding') {
+  if (!requireOnboarding && hasCompletedOnboarding && location.pathname === '/signin/onboard') {
     return <Navigate to="/app" replace />;
   }
 
@@ -58,7 +58,8 @@ function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/mcp-setup" element={<McpSetupPage />} />
-          <Route path="/connect" element={<Connect />} />
+          <Route path="/signin" element={<Connect />} />
+          <Route path="/connect" element={<Navigate to="/signin" replace />} />
           <Route path="/oauth/callback/:provider" element={<OAuthCallback />} />
 
           <Route path="/docs" element={<Docs />}>
@@ -67,13 +68,14 @@ function App() {
           </Route>
 
           <Route
-            path="/onboarding"
+            path="/signin/onboard"
             element={
               <ProtectedRoute requireOnboarding={false}>
                 <Onboarding />
               </ProtectedRoute>
             }
           />
+          <Route path="/onboarding" element={<Navigate to="/signin/onboard" replace />} />
 
           <Route
             path="/app"
