@@ -1,5 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders } from '../_shared/cors.ts'
+import { requireAuth } from '../_shared/auth.ts'
 import { getSecret } from '../_shared/secrets.ts'
 import { autonomousWorker } from '../_shared/worker.ts'
 
@@ -12,36 +14,54 @@ serve(async (req: Request) => {
     if (req.method !== 'POST') {
       return new Response(JSON.stringify({ error: 'Method not allowed' }), {
         status: 405,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    const authHeader = req.headers.get('Authorization') || undefined
-    const { userId, profile, count, explicit } = await req.json()
+    const user = await requireAuth(req)
+    const userId = user.id
+    const authHeader = req.headers.get('Authorization')!
 
-    if (!userId || !profile) {
-      return new Response(JSON.stringify({ error: 'userId and profile are required' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    let body: Record<string, unknown> = {}
+    try {
+      body = await req.json()
+    } catch {
+      body = {}
+    }
+
+    const rawCount = Number(body?.count)
+    const processCount = Number.isFinite(rawCount)
+      ? Math.min(Math.max(Math.trunc(rawCount), 1), 5)
+      : 5
+
+    // Always load profile from public.users under the caller's RLS session rather than trusting req.json()
+    const supabaseUrl = getSecret('SUPABASE_URL')
+    const supabaseAnonKey = getSecret('SUPABASE_ANON_KEY')
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    })
+
+    const { data: profile, error: profileError } = await userClient
+      .from('users')
+      .select('id, bio, skills, github_handle, experience_level, custom_comment_enabled, custom_comment_text')
+      .eq('id', userId)
+      .maybeSingle()
+
+    if (profileError || !profile) {
+      return new Response(JSON.stringify({ error: 'User profile not found' }), {
+        status: 404,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
 
-    const processCount = count ? parseInt(count) : 5
-    const isExplicit = explicit === true
+    const runPromise = autonomousWorker
+      .runWorker(authHeader, userId, profile, processCount)
+      .catch((err) => {
+        console.error('[worker-function] Unhandled Error:', err)
+      })
 
-    // Trigger the worker without awaiting its completion (fire and forget pattern)
-    // In Edge Functions, Deno might terminate if we don't await, but Edge Functions support EdgeRuntime.waitUntil
     if (typeof (EdgeRuntime as any) !== 'undefined' && (EdgeRuntime as any).waitUntil) {
-       (EdgeRuntime as any).waitUntil(
-         autonomousWorker.runWorker(authHeader, userId, profile, processCount, isExplicit).catch(err => {
-           console.error('[worker-function] Unhandled Error:', err)
-         })
-       )
-    } else {
-       // Fallback for local testing if EdgeRuntime is not fully emulated
-       autonomousWorker.runWorker(authHeader, userId, profile, processCount, isExplicit).catch(err => {
-           console.error('[worker-function] Unhandled Error:', err)
-       })
+      ;(EdgeRuntime as any).waitUntil(runPromise)
     }
 
     return new Response(JSON.stringify({ message: 'Worker triggered successfully' }), {
@@ -50,9 +70,15 @@ serve(async (req: Request) => {
     })
   } catch (error: any) {
     console.error('[worker-function] Error:', error)
-    return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 500,
-    })
+    const msg = error?.message || 'Internal Server Error'
+    const isAuthError =
+      msg.includes('Missing Authorization header') || msg.includes('Unauthorized')
+    return new Response(
+      JSON.stringify({ error: isAuthError ? 'Unauthorized' : 'Internal Server Error' }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: isAuthError ? 401 : 500,
+      },
+    )
   }
 })
