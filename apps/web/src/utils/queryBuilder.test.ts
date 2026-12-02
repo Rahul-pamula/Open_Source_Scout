@@ -2,8 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getLabelQualifiersForLevel,
+  getMultiLabelQualifiersForLevel,
   buildGitHubSearchQuery,
   buildRelaxedGitHubSearchQuery,
+  buildRepoDiscoveryQuery,
+  buildCuratedOrgIssueQuery,
   validateGitHubQuery,
   sanitizeGitHubQuery,
   MAX_GITHUB_QUERY_LENGTH,
@@ -193,6 +196,57 @@ describe('queryBuilder search query synthesis', () => {
       const sanitized = sanitizeGitHubQuery(longQuery, 80);
       assert.ok(sanitized.length <= 80);
       assert.ok(sanitized.startsWith('is:open is:issue'));
+    });
+  });
+
+  describe('Two-Stage Repo-First & Global Discovery builders', () => {
+    it('builds repo search query with stars, topic boost, and language', () => {
+      const q = buildRepoDiscoveryQuery({
+        skills: ['Python', 'Flask'],
+        experienceLevel: 'Beginner',
+        focusMode: 'balanced',
+      });
+      assert.ok(q && q.includes('language:Python'));
+      assert.ok(q.includes('topic:flask'));
+      assert.ok(q.includes('stars:100..15000'));
+      assert.ok(q.includes('good-first-issues:>0'));
+    });
+
+    it('builds global repo search query with high star floor and custom orgs', () => {
+      const q = buildRepoDiscoveryQuery({
+        skills: ['Python'],
+        experienceLevel: 'Intermediate',
+        focusMode: 'global',
+        minStars: 1000,
+        customOrgs: ['@canonical', 'fastapi'],
+      });
+      assert.ok(q && q.includes('org:canonical'));
+      assert.ok(q.includes('org:fastapi'));
+      assert.ok(q.includes('stars:>=1000'));
+      assert.ok(q.includes('help-wanted-issues:>0'));
+    });
+
+    it('returns null repo query in fresh/all mode', () => {
+      assert.equal(buildRepoDiscoveryQuery({ focusMode: 'all' }), null);
+    });
+
+    it('uses GitHub comma-OR multi-label syntax for Beginner and Intermediate', () => {
+      assert.deepEqual(getMultiLabelQualifiersForLevel('Beginner'), [
+        'label:"good first issue",documentation',
+      ]);
+      assert.deepEqual(getMultiLabelQualifiersForLevel('Intermediate'), [
+        'label:"help wanted",enhancement,bug',
+      ]);
+    });
+
+    it('builds curated org fallback query cleanly', () => {
+      const q = buildCuratedOrgIssueQuery({
+        skills: ['Python'],
+        customOrgs: ['canonical'],
+        experienceLevel: 'Beginner',
+      });
+      assert.ok(q.includes('org:canonical'));
+      assert.ok(q.includes('language:Python'));
     });
   });
 });

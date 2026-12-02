@@ -6,6 +6,12 @@ import { buildGitHubSearchQuery, buildRelaxedGitHubSearchQuery } from '../utils/
 
 import { calculateRelevanceScore } from '../utils/relevanceScorer';
 import { evaluateCommentContestation } from '../utils/claimDetector';
+import {
+  buildRepoDiscoveryQuery,
+  buildIssueFiltersForRepoStage,
+  buildCuratedOrgIssueQuery,
+} from '../utils/queryBuilder';
+import { getDiscoveryPreferences } from '../utils/discoveryPreferences';
 
 interface UseIssueDiscoveryOptions {
   userProfile: { bio?: string; skills?: string[]; experience_level?: ExperienceLevel } | null;
@@ -52,15 +58,43 @@ export function useIssueDiscovery({
       setDiscoveryError(null);
       setDiscoveryStatus('Searching GitHub...');
 
-      const dynamicSearchQuery = buildGitHubSearchQuery({
-        skills: userProfile?.skills || authSkills,
-        experienceLevel: userProfile?.experience_level || authExperienceLevel || 'Beginner',
-      });
-      setActiveQueryTelemetry(dynamicSearchQuery);
+      const effectiveSkills = userProfile?.skills || authSkills;
+      const effectiveLevel = userProfile?.experience_level || authExperienceLevel || 'Beginner';
+      const prefs = getDiscoveryPreferences();
 
-      // Fetch 50 issues from GitHub search to give us a pool to shuffle from
+      const dynamicSearchQuery =
+        prefs.focusMode === 'global' && prefs.customOrgs.length > 0
+          ? buildCuratedOrgIssueQuery({
+              skills: effectiveSkills,
+              experienceLevel: effectiveLevel,
+              focusMode: prefs.focusMode,
+              customOrgs: prefs.customOrgs,
+            })
+          : buildGitHubSearchQuery({
+              skills: effectiveSkills,
+              experienceLevel: effectiveLevel,
+            });
+      const repoQuery = buildRepoDiscoveryQuery({
+        skills: effectiveSkills,
+        experienceLevel: effectiveLevel,
+        focusMode: prefs.focusMode,
+        minStars: prefs.minStars,
+        customOrgs: prefs.customOrgs,
+      });
+      const issueFilters = buildIssueFiltersForRepoStage({
+        experienceLevel: effectiveLevel,
+        contestationMode: 'fresh',
+      });
+      setActiveQueryTelemetry(repoQuery ? `[Repo-First] ${repoQuery}` : dynamicSearchQuery);
+
+      // Fetch issues using Two-Stage Repo-First Search (stars + topics) with automatic direct fallback
       const { data: searchData, error: searchError } = await supabase.functions.invoke('search', {
-        body: { query: dynamicSearchQuery, limit: 50 },
+        body: {
+          query: dynamicSearchQuery,
+          repoQuery,
+          issueFilters,
+          limit: 50,
+        },
       });
 
       if (searchError) throw new Error('Failed to fetch from GitHub: ' + searchError.message);
@@ -156,7 +190,24 @@ export function useIssueDiscovery({
         return timeB - timeA;
       });
 
-      const newIssues = rankedIssues.slice(0, 10);
+      // Enforce Repo Diversity Cap (max 2 issues per repo) while filling up to 10 slots
+      const MAX_PER_REPO = 2;
+      const repoCounts = new Map<string, number>();
+      const diverseIssues: ScoutedIssue[] = [];
+      const overflowIssues: ScoutedIssue[] = [];
+
+      for (const issue of rankedIssues) {
+        const key = (issue.repoName || '').toLowerCase();
+        const count = repoCounts.get(key) ?? 0;
+        if (count < MAX_PER_REPO) {
+          repoCounts.set(key, count + 1);
+          diverseIssues.push(issue);
+        } else {
+          overflowIssues.push(issue);
+        }
+      }
+
+      const newIssues = [...diverseIssues, ...overflowIssues].slice(0, 10);
 
       if (newIssues.length === 0) {
         setDiscoveryStatus(null);

@@ -179,15 +179,25 @@ export function IssueCard({
       {/* Title & Repo */}
       <div className="mb-3">
         <h3 className="text-lg font-bold text-zinc-900 leading-snug mb-1">{issue.title}</h3>
-        <a
-          href={issue.repoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-zinc-500 font-mono text-xs hover:text-emerald-600 transition-colors inline-flex items-center"
-        >
-          {issue.repoName}
-          <ExternalLink size={10} className="ml-1" />
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={issue.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-500 font-mono text-xs hover:text-emerald-600 transition-colors inline-flex items-center"
+          >
+            {issue.repoName}
+            <ExternalLink size={10} className="ml-1" />
+          </a>
+          {typeof issue.repoStars === 'number' && issue.repoStars > 0 && (
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+              ★{' '}
+              {issue.repoStars >= 1000
+                ? `${(issue.repoStars / 1000).toFixed(1)}k`
+                : issue.repoStars}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Labels */}
