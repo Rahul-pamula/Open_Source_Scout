@@ -1,10 +1,6 @@
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: ["main"]
-    paths-ignore:
-      - 'public-testing-reports/**'
   workflow_dispatch:
 
 permissions:
