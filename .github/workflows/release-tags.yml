@@ -95,7 +95,7 @@ jobs:
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then
-              supabase functions deploy "$name" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+              supabase functions deploy "$name" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --yes
             fi
           done
 
@@ -177,6 +177,6 @@ jobs:
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then
-              supabase functions deploy "$name" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+              supabase functions deploy "$name" --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --yes
             fi
           done
