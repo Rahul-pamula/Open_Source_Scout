@@ -70,6 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let mounted = true;
+    const hasAuthCode =
+      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('code');
 
     const initAuth = async () => {
       const {
@@ -87,7 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await fetchProfile(session.user.id);
       }
 
-      if (mounted) setLoading(false);
+      // If PKCE ?code= exchange is still in flight, let onAuthStateChange clear loading
+      if (mounted && (!hasAuthCode || session)) {
+        setLoading(false);
+      }
     };
 
     initAuth();
@@ -128,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       provider: 'github',
       options: {
         scopes: 'public_repo read:user user:email',
-        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
+        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}app`,
       },
     });
   }, []);
