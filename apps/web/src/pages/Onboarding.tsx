@@ -44,10 +44,10 @@ export function Onboarding() {
   if (!session) return null;
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[70vh] py-12">
-      <div className="w-full bg-white border-2 border-zinc-900 shadow-[8px_8px_0px_#18181b] p-8 md:p-12">
+    <div className="max-w-3xl mx-auto flex flex-col items-center justify-center min-h-screen py-4 px-4">
+      <div className="w-full bg-white border-2 border-zinc-900 shadow-[6px_6px_0px_#18181b] p-5 sm:p-7">
         {/* Progress indicator */}
-        <div className="flex justify-between items-center mb-12 border-b-2 border-zinc-100 pb-8">
+        <div className="flex justify-between items-center mb-5 border-b border-zinc-100 pb-4">
           <div
             className={`flex flex-col items-center gap-2 ${step >= 1 ? 'text-zinc-900' : 'text-zinc-300'}`}
           >

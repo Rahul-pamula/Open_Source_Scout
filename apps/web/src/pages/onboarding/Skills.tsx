@@ -99,15 +99,15 @@ function ChipGroup({
 }) {
   return (
     <fieldset>
-      <legend className="flex items-center gap-2 text-sm font-semibold text-zinc-900 mb-2 uppercase tracking-wide font-mono">
+      <legend className="flex items-center gap-2 text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide font-mono">
         <span>{label}</span>
         {selected.length > 0 && (
-          <span className="text-xs px-2 py-0.5 bg-zinc-900 text-white font-mono">
+          <span className="text-[11px] px-1.5 py-0.5 bg-zinc-900 text-white font-mono">
             {selected.length}
           </span>
         )}
       </legend>
-      <div className="flex flex-wrap gap-2" id={id}>
+      <div className="flex flex-wrap gap-1.5" id={id}>
         {options.map((opt) => {
           const active = selected.includes(opt);
           return (
@@ -117,7 +117,7 @@ function ChipGroup({
               id={`chip-${id}-${opt.replace(/[^a-z0-9]/gi, '-').toLowerCase()}`}
               onClick={() => onToggle(opt)}
               aria-pressed={active}
-              className={`px-3 py-1.5 text-sm font-mono border transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${
+              className={`px-2.5 py-1 text-xs font-mono border transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${
                 active
                   ? 'bg-zinc-900 text-white border-zinc-900'
                   : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-900 hover:text-zinc-900'
@@ -140,10 +140,21 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
   const [languages, setLanguages] = useState<string[]>([]);
   const [frameworks, setFrameworks] = useState<string[]>([]);
   const [domains, setDomains] = useState<string[]>([]);
+  const [customSkills, setCustomSkills] = useState<string[]>([]);
+  const [customInput, setCustomInput] = useState('');
   const [experience, setExperience] = useState<ExperienceLevel | null>(null);
   const [errors, setErrors] = useState<Partial<Record<'languages' | 'experience', string>>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const addCustomSkill = () => {
+    const trimmed = customInput.trim();
+    if (!trimmed) return;
+    if (!customSkills.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+      setCustomSkills((prev) => [...prev, trimmed]);
+    }
+    setCustomInput('');
+  };
 
   const toggle = (
     list: string[],
@@ -173,11 +184,14 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
 
     try {
       const categorized = buildCategorizedSkillPayload(languages, frameworks, domains);
-      const allSkills = [
-        ...categorized.languages,
-        ...categorized.frameworks,
-        ...categorized.domains,
-      ];
+      const allSkills = Array.from(
+        new Set([
+          ...categorized.languages,
+          ...categorized.frameworks,
+          ...categorized.domains,
+          ...customSkills,
+        ]),
+      );
 
       const { error } = await supabase.from('users').upsert({
         id: user.id,
@@ -206,10 +220,10 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
   };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight mb-1">Define your skills.</h1>
-        <p className="text-zinc-500 font-mono text-sm">
+        <h1 className="text-2xl font-bold tracking-tight mb-0.5">Define your skills.</h1>
+        <p className="text-zinc-500 font-mono text-xs">
           Scout uses this to match you with issues you can actually solve.
         </p>
       </div>
@@ -258,10 +272,58 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
         onToggle={(v) => toggle(domains, setDomains, v)}
       />
 
+      {/* Custom / Missing Skills */}
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="custom-skill-input"
+          className="text-xs font-semibold text-zinc-900 uppercase tracking-wide font-mono"
+        >
+          Other Skills (Optional)
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="custom-skill-input"
+            type="text"
+            value={customInput}
+            onChange={(e) => setCustomInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addCustomSkill();
+              }
+            }}
+            placeholder="Add any skill we missed (e.g. Docker, GraphQL, Elixir)"
+            className="flex-1 border border-zinc-300 px-3 py-1.5 text-xs font-mono focus:border-zinc-900 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={addCustomSkill}
+            className="px-3 py-1.5 text-xs font-mono font-bold border border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 transition-colors"
+          >
+            + Add
+          </button>
+        </div>
+        {customSkills.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-1">
+            {customSkills.map((skill) => (
+              <button
+                key={skill}
+                type="button"
+                onClick={() => setCustomSkills((prev) => prev.filter((s) => s !== skill))}
+                className="px-2.5 py-0.5 text-xs font-mono bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
+                title="Click to remove"
+              >
+                {skill} ×
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Experience Level */}
       <div className="flex flex-col gap-1">
         <fieldset>
-          <legend className="flex items-center justify-between text-sm font-semibold text-zinc-900 mb-2 uppercase tracking-wide font-mono">
+          <legend className="flex items-center justify-between text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide font-mono">
             <span>Experience Level *</span>
             <span
               className="text-xs font-mono text-zinc-400 flex items-center gap-1 cursor-help hover:text-zinc-600 transition-colors normal-case"
@@ -271,12 +333,12 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
               <span>How Scout uses this</span>
             </span>
           </legend>
-          <div className="flex gap-3" id="experience-level">
+          <div className="flex gap-2.5" id="experience-level">
             {EXPERIENCE_LEVELS.map((level) => (
               <label
                 key={level}
                 htmlFor={`exp-${level.toLowerCase()}`}
-                className={`flex items-center gap-2 px-4 py-2 border cursor-pointer font-mono text-sm transition-colors ${
+                className={`flex items-center gap-2 px-3 py-1.5 border cursor-pointer font-mono text-xs transition-colors ${
                   experience === level
                     ? 'border-zinc-900 bg-zinc-900 text-white'
                     : 'border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'
@@ -322,7 +384,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           type="button"
           onClick={handleSubmit}
           disabled={isLoading}
-          className="bg-emerald-500 text-white font-bold py-3 px-8 shadow-[4px_4px_0px_#18181b] border-2 border-zinc-900 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#18181b] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="bg-emerald-500 text-white font-bold py-2.5 px-6 shadow-[4px_4px_0px_#18181b] border-2 border-zinc-900 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#18181b] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
           {isLoading ? 'Saving...' : 'Finish Setup'}
