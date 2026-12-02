@@ -36,6 +36,20 @@ We use a risk-based PR workflow to ensure security without slowing down simple c
 
 ---
 
+## 🏷️ Branch, Dev Tag & Release Flow
+
+To keep `main` and Production safe, follow this step-by-step flow:
+
+1. **Create a feature branch** from `main` (e.g., `feat/issue-123-my-change`) and open a Pull Request targeting `main`.
+2. **Verify locally** before pushing (`npm --prefix apps/web run lint && npm --prefix apps/web test && npm --prefix apps/web run build` for frontend, or `npm --prefix packages/scout-mcp test` for MCP).
+3. **Test on Dev before merging (maintainers):** Push a `dev-fe-v*` or `dev-be-v*` tag from the feature branch to deploy to `/dev/` (`https://rahul-pamula.github.io/Open_Source_Scout/dev/`) and Dev Supabase without touching `main` or Production.
+4. **Merge PR into `main`:** Once CI passes and Dev is verified, squash-merge the PR into `main`.
+5. **Release to Production (maintainers):** Push `prod-fe-v*` or `prod-be-v*` from `main` only after Dev verification succeeds.
+
+> **Note for external contributors:** You only need to open a PR against `main` and pass CI checks. Maintainers handle `dev-*` and `prod-*` release tags.
+
+---
+
 ## Development Setup
 
 ### 1. Prerequisites
