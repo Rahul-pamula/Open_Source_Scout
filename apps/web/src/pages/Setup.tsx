@@ -437,7 +437,7 @@ export function Setup() {
                 </p>
               </div>
               <Link
-                to="/connect"
+                to="/signin?mode=byob"
                 className="whitespace-nowrap bg-emerald-600 text-white font-bold py-3 px-6 border-2 border-emerald-800 shadow-[3px_3px_0px_#065f46] hover:-translate-y-px hover:shadow-[4px_4px_0px_#065f46] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center rounded"
               >
                 Connect Backend
