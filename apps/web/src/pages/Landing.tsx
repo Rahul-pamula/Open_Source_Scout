@@ -35,9 +35,9 @@ const McpAnimation = () => {
         </div>
       </div>
 
-      <div className="p-6 text-xs md:text-sm text-zinc-300 flex-1 relative overflow-hidden">
+      <div className="p-4 sm:p-6 text-xs md:text-sm text-zinc-300 flex-1 relative overflow-hidden">
         <div
-          className={`absolute transition-opacity duration-500 ${step === 0 ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-x-4 sm:inset-x-6 transition-opacity duration-500 ${step === 0 ? 'opacity-100' : 'opacity-0'}`}
         >
           <div className="text-zinc-500 mb-2"># 1. Connect IDE to Scout</div>
           <div className="text-emerald-400">{'<System>'} Connecting to Scout MCP Server...</div>
@@ -51,7 +51,7 @@ const McpAnimation = () => {
         </div>
 
         <div
-          className={`absolute transition-opacity duration-500 ${step === 1 ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-x-4 sm:inset-x-6 transition-opacity duration-500 ${step === 1 ? 'opacity-100' : 'opacity-0'}`}
         >
           <div className="text-zinc-500 mb-2"># 2. Scout provisions isolated worktree</div>
           <div className="text-indigo-400">$ scout worktree create session-a1b2c3</div>
@@ -65,7 +65,7 @@ const McpAnimation = () => {
         </div>
 
         <div
-          className={`absolute transition-opacity duration-500 ${step === 2 ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-x-4 sm:inset-x-6 transition-opacity duration-500 ${step === 2 ? 'opacity-100' : 'opacity-0'}`}
         >
           <div className="text-zinc-500 mb-2"># 3. AI safely executes tests</div>
           <div className="text-indigo-400">$ npm run test</div>
@@ -79,7 +79,7 @@ const McpAnimation = () => {
         </div>
 
         <div
-          className={`absolute transition-opacity duration-500 ${step === 3 ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-x-4 sm:inset-x-6 transition-opacity duration-500 ${step === 3 ? 'opacity-100' : 'opacity-0'}`}
         >
           <div className="text-zinc-500 mb-2"># 4. Code securely committed</div>
           <div className="text-indigo-400">$ scout commit -m "fix: resolve header padding bug"</div>
@@ -338,10 +338,10 @@ export function Landing() {
       </div>
 
       {/* Dual Engine Animation Section */}
-      <div className="max-w-7xl w-full px-6 mb-32 relative z-10 mx-auto">
+      <div className="max-w-6xl w-full px-4 sm:px-6 mb-24 sm:mb-32 relative z-10 mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
           {/* V1 Dashboard Side */}
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <div className="mb-8 min-h-[140px]">
               <h3 className="text-emerald-600 font-mono text-xs tracking-widest uppercase mb-3 font-bold">
                 Part 1: The Cloud Dashboard
@@ -365,7 +365,7 @@ export function Landing() {
           </div>
 
           {/* V2 MCP Side */}
-          <div className="flex flex-col">
+          <div className="flex flex-col min-w-0">
             <div className="mb-8 min-h-[140px]">
               <h3 className="text-indigo-600 font-mono text-xs tracking-widest uppercase mb-3 font-bold">
                 Part 2: The AI Pivot
