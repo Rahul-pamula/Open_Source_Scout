@@ -18,15 +18,15 @@
 
 ## Roadmap Overview
 
-- **Phase 0 (Immediate Security Containment — P0):** Rotate leaked `service_role` key, lock down/remove unauthenticated `worker`, fix multi-tenant `GITHUB_TOKEN` impersonation, fix `submit_for_review` gate bypass & `validation.ts` unsanitized execution.
-- **Phase 1 (Tag-Driven Dev/Prod CI/CD Foundation — P1/P2 — Build First):** Set up `dev-fe-v*`, `dev-be-v*`, `prod-fe-v*`, `prod-be-v*` tag pipelines (with patch auto-increment convention, `gh-pages` `/dev/` vs `/` isolation, Dev & Prod Supabase deploys) + fix blind `ci.yml` test/typecheck/security gates so all later phases ship through this pipeline.
+- **Phase 0 (Immediate Security Containment & CI/CD — P0 — Done):** Rotated leaked `service_role` key, authenticated `worker` (`#1009`), switched to per-user OAuth `provider_token` (`#1010`), fixed `submit_for_review` gate (`#1011`), sandboxed `validation.ts` (`#1012`), and shipped tag-driven Dev/Prod CI/CD (`release-tags.yml`).
+- **Phase 1 (UI First: Remove Workspaces & Student-First GitHub Sign-In — P1 — Active):** Remove the Workspaces feature completely from the UI/routes, and simplify the landing/login experience (Cloud vs BYOB + clean GitHub OAuth sign-in) so contributors and students can onboard immediately.
 - **Phase 2 (Core Backend Correctness & RLS Hardening — P1):** Fix `dossier` boot crash, GitHub API path injection, `USING (true)` RLS leaks, `engagement_log` & `increment_automation_count` bypasses, and broken `tasks` vs `tracked_issues` state machine.
-- **Phase 3 (Database Consolidation & Indexing — P1/P2):** Unify `tasks` + `tracked_issues` into a 5-table schema, prune unused local-MCP/telemetry tables, and add composite B-Tree indexes.
+- **Phase 3 (Database Consolidation & Indexing — P1/P2):** Unify `tasks` + `tracked_issues` into a clean core schema (dropping `workspaces` / `workspace_links` / `workspace_credentials` and unused local-MCP/telemetry tables), and add composite B-Tree indexes.
 - **Phase 4 (Edge Function Consolidation & API Hygiene — P2):** Consolidate 8 Edge Functions into 3 (`discovery`, `pipeline`, `agent`), tighten CORS/`verify_jwt`, add per-user rate limits & URL/Zod validation, standardize error responses.
-- **Phase 5 (Frontend Correctness, Auth & Zero-Knowledge Vault — P1/P2):** Fix `AuthContext` profile-fetch fallback, zombie `DRAFTED` claims, `DossierPanel` & `useIssueDiscovery` bugs, wire or remove the Credentials Vault, and enforce URL sanitization.
+- **Phase 5 (Frontend Correctness, Auth & Post-Login Flows — P1/P2):** Fix `AuthContext` profile-fetch fallback, zombie `DRAFTED` claims, `DossierPanel` & `useIssueDiscovery` bugs, and enforce URL sanitization.
 - **Phase 6 (Code Quality, Performance & Testing Refactor — P2/P3):** Centralize `config/env.ts` & `constants/` (`as const`), merge duplicate `context/` & `types/`, remove `select('*')` and `MissionControl.tsx` waterfalls, fix excluded test typechecking & add real React/hook tests.
 - **Phase 7 (Local Scout MCP Production Hardening — P0/P1/P2/P3):** Fix daemon `cwd` & restart double-nesting, symlink/case-insensitive `.git` escapes, `localState`/`evidence` locking, `git.ts` `execFile`, `ThrashingGuard` enforcement, stealth `.git/info/exclude`, 5 GB LRU disk cap, and `scout-mcp install`.
-- **Phase 8 (Student-First UI, Discovery Quality & Onboarding — P2/P3/P4):** Simplified Cloud vs BYOB login, demoted V2 drawer, `IssueCard` heuristic badges & diversity cap, `AIRateLimiter`, and `docs/STUDENT_START_HERE.md`.
+- **Phase 8 (Post-Login Discovery Quality & Onboarding Docs — P2/P3/P4):** `IssueCard` heuristic badges & diversity cap, `AIRateLimiter`, and `docs/STUDENT_START_HERE.md`.
 
 ---
 
