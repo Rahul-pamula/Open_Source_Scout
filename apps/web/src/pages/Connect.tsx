@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Server, GitBranch, Database, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
+import {
+  Server,
+  GitBranch,
+  Database,
+  ChevronDown,
+  ChevronUp,
+  ArrowRight,
+  ShieldCheck,
+} from 'lucide-react';
 import { setSupabaseConfig, hasSupabaseConfig } from '../services/supabase';
 
 export function Connect() {
@@ -11,6 +19,7 @@ export function Connect() {
 
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [showByob, setShowByob] = useState(isByobMode);
   const isConfigured = hasSupabaseConfig();
 
@@ -130,9 +139,34 @@ export function Connect() {
               Ready to Sign In
             </div>
 
+            <div className="mb-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 text-left">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-900 mb-1.5">
+                <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
+                Privacy & GitHub Permissions
+              </div>
+              <p className="text-xs text-zinc-600 leading-relaxed">
+                Scout requests <code className="font-mono text-[11px]">public_repo</code> access{' '}
+                <strong>only</strong> to comment on public issues you choose to claim. Private
+                repositories are never accessed, and your OAuth token stays scoped to your session.
+              </p>
+              <label className="mt-3 flex items-start gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={consentAccepted}
+                  onChange={(e) => setConsentAccepted(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-emerald-600 focus:ring-emerald-600"
+                />
+                <span className="text-xs text-zinc-700 font-medium">
+                  I agree to grant <code className="font-mono text-[11px]">public_repo</code>{' '}
+                  commenting access and accept the data privacy terms.
+                </span>
+              </label>
+            </div>
+
             <button
               onClick={signInWithGithub}
-              className="w-full flex items-center justify-center bg-[#24292F] text-white font-bold py-3 px-4 rounded hover:bg-[#24292F]/90 transition-colors"
+              disabled={!consentAccepted}
+              className="w-full flex items-center justify-center bg-[#24292F] text-white font-bold py-3 px-4 rounded hover:bg-[#24292F]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             >
               <GitBranch className="mr-2 h-5 w-5" />
               Sign in with GitHub
