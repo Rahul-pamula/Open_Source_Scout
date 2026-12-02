@@ -45,9 +45,14 @@ const SKILL_CATEGORIES: Record<string, string[]> = {
 export function Identity() {
   const { user, userProfile, refreshProfile, updateExperienceLevel } = useAuth();
 
+  const oauthHandle =
+    (user?.user_metadata?.user_name as string | undefined) ||
+    (user?.user_metadata?.preferred_username as string | undefined) ||
+    '';
+
   // Local state for editing
   const [bio, setBio] = useState('');
-  const [githubHandle, setGithubHandle] = useState('');
+  const [githubHandle, setGithubHandle] = useState(oauthHandle);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('Beginner');
   const [customSkill, setCustomSkill] = useState('');
@@ -60,19 +65,19 @@ export function Identity() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const supabaseUrl =
-    localStorage.getItem('OSS_SUPABASE_URL') || import.meta.env.VITE_SUPABASE_URL || 'Unknown URL';
+  const byobUrl = localStorage.getItem('OSS_SUPABASE_URL')?.trim();
+  const displayBackend = byobUrl ? byobUrl : 'Managed Cloud (RLS Protected)';
 
   useEffect(() => {
     if (userProfile) {
       setBio(userProfile.bio || '');
-      setGithubHandle(userProfile.github_handle || '');
+      setGithubHandle(oauthHandle || userProfile.github_handle || '');
       setSelectedSkills(userProfile.skills || []);
       setExperienceLevel(userProfile.experience_level || 'Beginner');
       setCustomCommentEnabled(userProfile.custom_comment_enabled || false);
       setCustomCommentText(userProfile.custom_comment_text || '');
     }
-  }, [userProfile]);
+  }, [userProfile, oauthHandle]);
 
   const toggleSkill = (skill: string) => {
     const exists = selectedSkills.some((s) => s.toLowerCase() === skill.toLowerCase());
@@ -100,10 +105,11 @@ export function Identity() {
     setErrorMessage(null);
 
     try {
+      const verifiedHandle = oauthHandle || githubHandle;
       const { error } = await supabase.from('users').upsert({
         id: user.id,
         bio,
-        github_handle: githubHandle,
+        github_handle: verifiedHandle,
         skills: selectedSkills,
         experience_level: experienceLevel,
         custom_comment_enabled: customCommentEnabled,
@@ -126,9 +132,11 @@ export function Identity() {
   return (
     <div className="max-w-4xl mx-auto pb-12">
       <div className="mb-8 border-b border-zinc-200 pb-4">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2">Integrations</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2">
+          Profile &amp; Settings
+        </h1>
         <p className="text-zinc-500 font-mono text-sm">
-          Manage your Scout identity and connections.
+          Manage your Scout identity, preferences, and connections.
         </p>
       </div>
 
@@ -155,16 +163,21 @@ export function Identity() {
           <div className="bg-white border-2 border-zinc-200 p-6 shadow-sm">
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-2">
-                <label className="text-sm font-bold text-zinc-900">GitHub Handle</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-bold text-zinc-900">GitHub Handle</label>
+                  <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5">
+                    Verified via GitHub OAuth
+                  </span>
+                </div>
                 <div className="flex items-center">
                   <span className="bg-zinc-100 border-2 border-r-0 border-zinc-200 p-2 text-zinc-500 font-mono text-sm">
                     @
                   </span>
                   <input
                     type="text"
-                    className="flex-1 border-2 border-zinc-200 p-2 font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors"
-                    value={githubHandle}
-                    onChange={(e) => setGithubHandle(e.target.value)}
+                    readOnly
+                    className="flex-1 border-2 border-zinc-200 bg-zinc-50 text-zinc-700 p-2 font-mono text-sm outline-none cursor-not-allowed"
+                    value={oauthHandle || githubHandle}
                   />
                 </div>
               </div>
@@ -453,7 +466,7 @@ export function Identity() {
                 <Database className="text-zinc-400" size={20} />
                 <div className="flex flex-col">
                   <span className="font-bold text-zinc-900">Supabase Instance</span>
-                  <code className="text-[10px] text-zinc-500 font-mono mt-1">{supabaseUrl}</code>
+                  <code className="text-[10px] text-zinc-500 font-mono mt-1">{displayBackend}</code>
                 </div>
               </div>
               <span className="bg-emerald-100 text-emerald-800 border-2 border-emerald-200 px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-widest">
