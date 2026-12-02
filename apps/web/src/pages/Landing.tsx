@@ -273,18 +273,17 @@ export function Landing() {
 
             <p className="text-lg md:text-xl text-zinc-600 mb-10 font-medium leading-relaxed">
               Open Source Scout is the <strong>10x Developer OS</strong> for the AI era. Boost your{' '}
-              <strong>Open Source Contribution 10x</strong> by connecting to high-signal issues,
-              accelerate your AI models 10x with <strong>Scout MCP</strong> local orchestration, and
-              streamline daily productivity with a centralized daily app launcher and zero-knowledge
-              AES-256 credentials vault.
+              <strong>Open Source Contribution 10x</strong> by connecting to high-signal uncontested
+              issues, tracking your PR pipeline from discovery to merge, and accelerating your AI
+              models with <strong>Scout MCP</strong> local orchestration.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-4">
               <Link
-                to="/setup"
+                to="/signin"
                 className="w-full sm:w-auto bg-emerald-500 text-white font-bold py-3.5 px-8 hover:bg-emerald-600 transition-colors flex items-center justify-center rounded"
               >
-                Open v1 Dashboard
+                Sign in with GitHub
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
               <Link
@@ -296,7 +295,7 @@ export function Landing() {
               </Link>
             </div>
             <p className="text-xs font-mono text-zinc-400 mt-6">
-              Use the hosted interface. Bring your own backend.
+              1-click Cloud sign-in or Bring Your Own Backend (BYOB).
             </p>
           </div>
 
@@ -351,26 +350,6 @@ export function Landing() {
               <div className="absolute inset-0 bg-emerald-500/5 blur-3xl rounded-full"></div>
               <div className="relative">
                 <PipelineAnimation />
-                <div className="mt-8 p-6 bg-white/90 backdrop-blur-md rounded-2xl border border-zinc-200 shadow-xl">
-                  <h4 className="text-sm font-bold text-zinc-900 mb-2">
-                    Workspaces & App Launcher Preview
-                  </h4>
-                  <p className="text-xs text-zinc-600 mb-4">
-                    Centrally launch daily startup tools with Integrated Daily Standup Generator for
-                    Slack/Teams, HRMS portals, and documentation links in 1-click.
-                  </p>
-                  <div className="flex gap-4">
-                    <div className="w-12 h-12 rounded-[22%] bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center font-bold text-xs text-emerald-600">
-                      GD
-                    </div>
-                    <div className="w-12 h-12 rounded-[22%] bg-blue-500/10 border border-blue-500/20 flex items-center justify-center font-bold text-xs text-blue-600">
-                      CU
-                    </div>
-                    <div className="w-12 h-12 rounded-[22%] bg-purple-500/10 border border-purple-500/20 flex items-center justify-center font-bold text-xs text-purple-600">
-                      GH
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -583,10 +562,10 @@ export function Landing() {
         </h2>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
-            to="/setup"
+            to="/signin"
             className="w-full sm:w-auto bg-zinc-900 text-white font-bold py-3.5 px-10 border-2 border-zinc-900 shadow-[4px_4px_0px_#27272a] hover:-translate-y-px hover:shadow-[5px_5px_0px_#27272a] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center rounded-sm"
           >
-            Open v1 Dashboard
+            Sign in with GitHub
           </Link>
           <a
             href="https://github.com/Rahul-pamula/Open_Source_Scout"
@@ -602,5 +581,3 @@ export function Landing() {
     </div>
   );
 }
-
-// Closes #841: [Workspaces Phase 9] feat(landing): add Zero-Knowledge Credentials Vault feature card with Eye toggle mockup
