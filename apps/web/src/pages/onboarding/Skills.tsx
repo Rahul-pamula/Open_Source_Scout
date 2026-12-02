@@ -4,6 +4,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Loader2, ArrowRight, ArrowLeft, HelpCircle } from 'lucide-react';
 import type { ExperienceLevel } from '../../types/user';
 import type { CategorizedSkillsCollection } from '../../types/skills';
+import {
+  getDiscoveryPreferences,
+  saveDiscoveryPreferences,
+  type DiscoveryFocusMode,
+} from '../../utils/discoveryPreferences';
 
 export type { ExperienceLevel, CategorizedSkillsCollection };
 
@@ -142,6 +147,9 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
   const [domains, setDomains] = useState<string[]>([]);
   const [customSkills, setCustomSkills] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
+  const [discoveryFocus, setDiscoveryFocus] = useState<DiscoveryFocusMode>(
+    () => getDiscoveryPreferences().focusMode,
+  );
   const [experience, setExperience] = useState<ExperienceLevel | null>(null);
   const [errors, setErrors] = useState<Partial<Record<'languages' | 'experience', string>>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -203,6 +211,12 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
       });
 
       if (error) throw new Error(error.message);
+      const currentPrefs = getDiscoveryPreferences();
+      saveDiscoveryPreferences({
+        ...currentPrefs,
+        focusMode: discoveryFocus,
+        minStars: discoveryFocus === 'global' ? 500 : 100,
+      });
       await refreshProfile();
       onComplete();
     } catch (err) {
@@ -367,6 +381,39 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           </p>
         )}
       </div>
+
+      {/* Discovery Focus Preference */}
+      <fieldset>
+        <legend className="text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide font-mono">
+          Repo Preference (Changeable in Settings)
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {[
+            {
+              id: 'balanced' as const,
+              label: 'Active Repos (100+ ★ · Best Merge Rate)',
+            },
+            {
+              id: 'global' as const,
+              label: 'Popular & Global Repos (500+ ★ & Top Orgs)',
+            },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setDiscoveryFocus(opt.id)}
+              aria-pressed={discoveryFocus === opt.id}
+              className={`px-3 py-1.5 text-xs font-mono border transition-colors ${
+                discoveryFocus === opt.id
+                  ? 'border-zinc-900 bg-zinc-900 text-white'
+                  : 'border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       {/* Actions */}
       <div className="flex justify-between items-center pt-2 border-t border-zinc-100">

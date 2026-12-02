@@ -13,6 +13,11 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import type { ExperienceLevel } from '../types/user';
+import {
+  getDiscoveryPreferences,
+  saveDiscoveryPreferences,
+  type DiscoveryFocusMode,
+} from '../utils/discoveryPreferences';
 
 const SKILL_CATEGORIES: Record<string, string[]> = {
   Languages: [
@@ -56,6 +61,13 @@ export function Identity() {
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('Beginner');
   const [customSkill, setCustomSkill] = useState('');
+  const [discoveryFocus, setDiscoveryFocus] = useState<DiscoveryFocusMode>(
+    () => getDiscoveryPreferences().focusMode,
+  );
+  const [minStars, setMinStars] = useState<number>(() => getDiscoveryPreferences().minStars);
+  const [customOrgsText, setCustomOrgsText] = useState<string>(() =>
+    getDiscoveryPreferences().customOrgs.join(', '),
+  );
 
   // Custom Comment State
   const [customCommentEnabled, setCustomCommentEnabled] = useState(false);
@@ -117,6 +129,16 @@ export function Identity() {
       });
 
       if (error) throw error;
+
+      const parsedOrgs = customOrgsText
+        .split(',')
+        .map((s) => s.trim().replace(/^@/, ''))
+        .filter(Boolean);
+      saveDiscoveryPreferences({
+        focusMode: discoveryFocus,
+        minStars,
+        customOrgs: parsedOrgs,
+      });
 
       await updateExperienceLevel(experienceLevel);
       await refreshProfile();
@@ -334,6 +356,86 @@ export function Identity() {
                     Add Skill
                   </button>
                 </form>
+              </div>
+
+              {/* Discovery Preferences */}
+              <div className="flex flex-col gap-3 pt-4 border-t-2 border-zinc-100">
+                <label className="text-sm font-bold text-zinc-900">
+                  Discovery &amp; Repo Preferences
+                </label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {[
+                    {
+                      id: 'balanced' as const,
+                      label: 'Active Repos (100+ ★)',
+                      desc: 'Goldilocks 100–15k ★ repos pushed recently for high PR merge rate.',
+                      stars: 100,
+                    },
+                    {
+                      id: 'global' as const,
+                      label: 'Global & Popular (500+ ★)',
+                      desc: 'High-star projects and top organizations.',
+                      stars: 500,
+                    },
+                    {
+                      id: 'all' as const,
+                      label: 'Broad Fresh Search',
+                      desc: 'All active open issues matching your languages.',
+                      stars: 0,
+                    },
+                  ].map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => {
+                        setDiscoveryFocus(mode.id);
+                        setMinStars(mode.stars);
+                      }}
+                      className={`p-3 border-2 text-left transition-all ${
+                        discoveryFocus === mode.id
+                          ? 'border-zinc-900 bg-zinc-900 text-white'
+                          : 'border-zinc-200 hover:border-zinc-400 text-zinc-900'
+                      }`}
+                    >
+                      <div className="font-mono text-xs font-bold">{mode.label}</div>
+                      <div
+                        className={`text-xs font-mono mt-1 ${discoveryFocus === mode.id ? 'text-zinc-300' : 'text-zinc-500'}`}
+                      >
+                        {mode.desc}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {discoveryFocus === 'global' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                    <div>
+                      <label className="block text-xs font-mono font-bold text-zinc-700 mb-1">
+                        Minimum Stars
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step={100}
+                        value={minStars}
+                        onChange={(e) => setMinStars(Math.max(0, Number(e.target.value) || 0))}
+                        className="w-full border-2 border-zinc-200 p-2 font-mono text-xs focus:border-zinc-900 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-mono font-bold text-zinc-700 mb-1">
+                        Target GitHub Orgs (comma-separated, optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="canonical, fastapi, pydantic"
+                        value={customOrgsText}
+                        onChange={(e) => setCustomOrgsText(e.target.value)}
+                        className="w-full border-2 border-zinc-200 p-2 font-mono text-xs focus:border-zinc-900 outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="pt-6 mt-2 border-t-2 border-zinc-100 flex flex-col gap-3">

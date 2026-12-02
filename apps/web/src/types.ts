@@ -15,6 +15,7 @@ export interface NormalizedIssue {
   createdAt: string;
   updatedAt?: string;
   commentsCount?: number;
+  repoStars?: number;
   language?: string | null;
   repositoryTopics?: string[];
 }

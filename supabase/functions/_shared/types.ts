@@ -9,6 +9,19 @@ export interface NormalizedIssue {
   isAssigned: boolean;
   labels: string[];
   createdAt: string;
+  updatedAt?: string;
+  commentsCount?: number;
+  repoStars?: number;
+  repositoryTopics?: string[];
+  language?: string | null;
+}
+
+export interface NormalizedRepo {
+  fullName: string;
+  stars: number;
+  language: string | null;
+  topics: string[];
+  pushedAt: string;
 }
 
 export type DifficultyLevel = 'EASY' | 'MEDIUM' | 'HARD';

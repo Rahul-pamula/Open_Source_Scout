@@ -1,6 +1,9 @@
 import type { ExperienceLevel } from '../types/user';
 import { normalizeExperienceLevel } from '../types/user';
 import { classifySkills } from './skillClassifier';
+import { getTopicSynonyms } from './topicSynonyms';
+import type { DiscoveryFocusMode } from './discoveryPreferences';
+import { CURATED_GLOBAL_ORGS } from './discoveryPreferences';
 
 export type ContestationFilterMode = 'fresh' | 'low-competition' | 'all';
 
@@ -208,4 +211,132 @@ export function sanitizeGitHubQuery(query: string, maxLength = MAX_GITHUB_QUERY_
   }
 
   return clean.slice(0, maxLength).trim();
+}
+
+export interface RepoDiscoveryQueryOptions {
+  skills?: (string | null | undefined)[];
+  experienceLevel?: ExperienceLevel | null;
+  focusMode?: DiscoveryFocusMode;
+  minStars?: number;
+  customOrgs?: string[];
+  contestationMode?: ContestationFilterMode;
+}
+
+/**
+ * Constructs Stage 1 `/search/repositories` query incorporating stars, recent activity,
+ * Linguist languages, framework/domain topics, and optional global orgs.
+ */
+export function buildRepoDiscoveryQuery(options?: RepoDiscoveryQueryOptions): string | null {
+  const focusMode = options?.focusMode ?? 'balanced';
+  if (focusMode === 'all') return null;
+
+  const level = normalizeExperienceLevel(options?.experienceLevel);
+  const classified = classifySkills(options?.skills ?? []);
+  const parts: string[] = [];
+
+  // Orgs for Global mode (only if user configured custom orgs or curated orgs)
+  const orgs =
+    focusMode === 'global'
+      ? options?.customOrgs && options.customOrgs.length > 0
+        ? options.customOrgs.slice(0, 4)
+        : []
+      : [];
+
+  for (const org of orgs) {
+    parts.push(`org:${org.replace(/^@/, '')}`);
+  }
+
+  // Primary languages (up to 2 so repo query stays fast & under 256 chars)
+  const langs = classified.languages.slice(0, 2);
+  if (langs.length > 0) {
+    for (const lang of langs) {
+      parts.push(`language:${lang}`);
+    }
+  } else if (orgs.length === 0) {
+    parts.push('language:TypeScript');
+  }
+
+  // Top framework or domain topic boost when present
+  const focusTerm = classified.frameworks[0] || classified.domains[0];
+  if (focusTerm) {
+    const topicSlug = getTopicSynonyms(focusTerm)[0];
+    if (topicSlug && /^[a-z0-9-]+$/i.test(topicSlug)) {
+      parts.push(`topic:${topicSlug}`);
+    }
+  }
+
+  // Star floor: Goldilocks (100..15000) for Balanced, 500+ (or minStars) for Global
+  const minStars =
+    typeof options?.minStars === 'number' ? options.minStars : focusMode === 'global' ? 500 : 100;
+  if (focusMode === 'balanced') {
+    parts.push(`stars:${minStars}..15000`);
+  } else {
+    parts.push(`stars:>=${minStars}`);
+  }
+
+  // Active repositories pushed in the last 90 days
+  const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  parts.push(`pushed:>=${cutoff}`);
+
+  // Experience-tier issue availability qualifier natively supported by /search/repositories
+  if (level === 'Beginner') {
+    parts.push('good-first-issues:>0');
+  } else if (level === 'Intermediate') {
+    parts.push('help-wanted-issues:>0');
+  }
+
+  return sanitizeGitHubQuery(parts.join(' '));
+}
+
+/**
+ * Builds curated org fallback query for Global mode when broad star query yields sparse hits.
+ */
+export function buildCuratedOrgIssueQuery(options?: RepoDiscoveryQueryOptions): string {
+  const customOrgs =
+    options?.customOrgs && options.customOrgs.length > 0
+      ? options.customOrgs
+      : [...CURATED_GLOBAL_ORGS];
+  const orgParts = customOrgs.slice(0, 4).map((o) => `org:${o.replace(/^@/, '')}`);
+  const classified = classifySkills(options?.skills ?? []);
+  const langs = classified.languages.slice(0, 2).map((l) => `language:${l}`);
+  const levelParts = getMultiLabelQualifiersForLevel(options?.experienceLevel);
+  return sanitizeGitHubQuery(
+    [
+      'is:open',
+      'is:issue',
+      'no:assignee',
+      'comments:0',
+      ...orgParts,
+      ...langs,
+      ...levelParts,
+      'sort:updated-desc',
+    ].join(' '),
+  );
+}
+
+/**
+ * Multi-label issue qualifiers matching UI descriptions cleanly via GitHub comma OR syntax.
+ */
+export function getMultiLabelQualifiersForLevel(level?: ExperienceLevel | null): string[] {
+  const normalized = normalizeExperienceLevel(level);
+  switch (normalized) {
+    case 'Beginner':
+      return ['label:"good first issue",documentation'];
+    case 'Intermediate':
+      return ['label:"help wanted",enhancement,bug'];
+    case 'Senior':
+      return [];
+    default:
+      return ['label:"good first issue",documentation'];
+  }
+}
+
+export function buildIssueFiltersForRepoStage(options?: RepoDiscoveryQueryOptions): string {
+  const parts: string[] = ['is:open', 'is:issue', 'no:assignee'];
+  const commentQ = getCommentQualifier(options?.contestationMode ?? 'fresh');
+  if (commentQ) parts.push(commentQ);
+  const labelQ = getMultiLabelQualifiersForLevel(options?.experienceLevel);
+  if (labelQ.length > 0) parts.push(...labelQ);
+  parts.push('sort:updated-desc');
+  return parts.join(' ');
 }

@@ -1,4 +1,4 @@
-import type { NormalizedIssue, NormalizedComment, GitHubSnapshot } from './types.ts';
+import type { NormalizedIssue, NormalizedComment, NormalizedRepo, GitHubSnapshot } from './types.ts';
 import { getSecret } from './secrets.ts';
 
 export class GitHubAdapter {
@@ -50,6 +50,36 @@ export class GitHubAdapter {
 
     const data = await response.json();
     return data.items.map(this.normalizeIssue.bind(this));
+  }
+
+  /**
+   * Search for active, starred repositories matching skills/topics/orgs.
+   */
+  async searchRepositories(query: string, limit: number = 12): Promise<NormalizedRepo[]> {
+    const url = new URL('https://api.github.com/search/repositories');
+    url.searchParams.append('q', query);
+    url.searchParams.append('sort', 'updated');
+    url.searchParams.append('order', 'desc');
+    url.searchParams.append('per_page', limit.toString());
+
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: this.headers,
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      throw new Error(`GitHub Repo Search Error: ${response.status} ${response.statusText} - ${errorBody}`);
+    }
+
+    const data = await response.json();
+    return (data.items || []).map((repo: any) => ({
+      fullName: repo.full_name,
+      stars: typeof repo.stargazers_count === 'number' ? repo.stargazers_count : 0,
+      language: repo.language ?? null,
+      topics: Array.isArray(repo.topics) ? repo.topics : [],
+      pushedAt: repo.pushed_at || repo.updated_at || '',
+    }));
   }
 
   /**
@@ -112,6 +142,8 @@ export class GitHubAdapter {
       isAssigned: raw.assignee !== null,
       labels: (raw.labels || []).map((l: any) => l.name),
       createdAt: raw.created_at,
+      updatedAt: raw.updated_at,
+      commentsCount: typeof raw.comments === 'number' ? raw.comments : 0,
     };
   }
 
