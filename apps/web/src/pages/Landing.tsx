@@ -11,7 +11,6 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { RotatingStickerBadge } from '../components/RotatingStickerBadge';
 
 const McpAnimation = () => {
   const [step, setStep] = useState(0);
@@ -224,102 +223,113 @@ export function Landing() {
         }}
       />
       {/* Top Navigation */}
-      <header className="w-full max-w-6xl px-6 py-6 flex items-center justify-between z-10 relative">
+      <header className="w-full max-w-6xl px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between z-10 relative">
         <Link
           to="/"
-          className="flex items-center gap-2 font-black text-xl text-zinc-900 tracking-tight hover:opacity-80 transition-opacity"
+          className="flex items-center gap-2 font-black text-base sm:text-xl text-zinc-900 tracking-tight hover:opacity-80 transition-opacity"
         >
           <img
             src={`${import.meta.env.BASE_URL}logo.jpg`}
             alt="Logo"
-            className="w-8 h-8 rounded shadow-sm"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded shadow-sm"
           />
-          Open Source Scout
+          <span>Open Source Scout</span>
         </Link>
-        <nav className="flex items-center gap-6">
+        <nav className="flex items-center gap-3 sm:gap-6">
           <Link
             to="/docs"
-            className="text-zinc-600 hover:text-zinc-900 font-bold text-sm flex items-center gap-2 transition-colors"
+            className="text-zinc-600 hover:text-zinc-900 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
           >
-            <BookOpen size={16} />
-            Documentation
+            <BookOpen size={15} />
+            <span className="hidden sm:inline">Docs</span>
           </Link>
           <a
             href="https://github.com/Rahul-pamula/Open_Source_Scout"
             target="_blank"
             rel="noreferrer"
-            className="text-zinc-600 hover:text-zinc-900 font-bold text-sm flex items-center gap-2 transition-colors"
+            className="text-zinc-600 hover:text-zinc-900 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
           >
-            GitHub
+            <GitBranch size={15} />
+            <span className="hidden sm:inline">GitHub</span>
           </a>
+          <Link
+            to="/signin"
+            className="bg-zinc-900 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-md hover:bg-zinc-800 transition-colors"
+          >
+            Sign in
+          </Link>
         </nav>
       </header>
 
       {/* Hero Section */}
-      <div className="max-w-7xl w-full px-6 pt-20 pb-24 relative z-10 mx-auto">
-        <div className="grid md:grid-cols-2 gap-12 items-center">
+      <div className="max-w-6xl w-full px-4 sm:px-6 pt-8 sm:pt-16 pb-16 sm:pb-24 relative z-10 mx-auto">
+        <div className="grid md:grid-cols-2 gap-10 md:gap-12 items-center">
           {/* Left Column: Typography & CTAs */}
           <div className="text-left">
-            <div className="mb-4">
-              <RotatingStickerBadge />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              Open-Source Contribution Workspace
             </div>
-            <h1 className="text-5xl md:text-6xl font-black text-zinc-900 tracking-tight mb-8 leading-[1.2]">
-              <span className="text-emerald-500 font-black">Discovering</span> Issues,
+
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-zinc-900 tracking-tight mb-6 leading-[1.12]">
+              Find real issues.
               <br />
-              <span className="text-emerald-500 font-black">Evaluating</span> Effort,
-              <br />
-              <span className="text-emerald-500 font-black">Executing</span> Safely.
+              <span className="text-emerald-600">Ship better PRs.</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-zinc-600 mb-10 font-medium leading-relaxed">
-              Open Source Scout is the <strong>10x Developer OS</strong> for the AI era. Boost your{' '}
-              <strong>Open Source Contribution 10x</strong> by connecting to high-signal uncontested
-              issues, tracking your PR pipeline from discovery to merge, and accelerating your AI
-              models with <strong>Scout MCP</strong> local orchestration.
+            <p className="text-base sm:text-lg text-zinc-600 mb-8 leading-relaxed max-w-xl">
+              Skip stale and already-claimed GitHub issues. Discover uncontested repositories, track
+              your PR pipeline from claim to merge, or connect your own Supabase backend.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <Link
                 to="/signin"
-                className="w-full sm:w-auto bg-emerald-500 text-white font-bold py-3.5 px-8 hover:bg-emerald-600 transition-colors flex items-center justify-center rounded"
+                className="bg-emerald-600 text-white font-bold py-3 px-6 hover:bg-emerald-700 transition-colors flex items-center justify-center rounded-lg shadow-sm text-sm sm:text-base"
               >
+                <GitBranch className="mr-2 h-4 w-4" />
                 Sign in with GitHub
-                <ArrowRight className="ml-2 h-5 w-5" />
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
               <Link
-                to="/mcp-setup"
-                className="w-full sm:w-auto bg-zinc-900 text-white font-bold py-3.5 px-8 hover:bg-zinc-800 transition-colors flex items-center justify-center rounded"
+                to="/signin?mode=byob"
+                className="bg-white text-zinc-900 border border-zinc-300 font-bold py-3 px-5 hover:bg-zinc-50 transition-colors flex items-center justify-center rounded-lg shadow-sm text-sm sm:text-base"
               >
-                Scout v2 Setup
-                <Server className="ml-2 h-5 w-5 text-zinc-400" />
+                <Database className="mr-2 h-4 w-4 text-emerald-600" />
+                Bring Your Own Backend (BYOB)
               </Link>
             </div>
-            <p className="text-xs font-mono text-zinc-400 mt-6">
-              1-click Cloud sign-in or Bring Your Own Backend (BYOB).
-            </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-500">
+              <span>1-click Cloud sign-in or self-hosted Supabase</span>
+              <span>•</span>
+              <Link
+                to="/mcp-setup"
+                className="inline-flex items-center gap-1 font-semibold text-zinc-700 hover:text-zinc-900 underline underline-offset-2"
+              >
+                <Server size={12} />
+                Local Scout MCP Setup
+              </Link>
+            </div>
           </div>
 
-          {/* Right Column: Verified 3,257 GitHub Contributions Proof */}
-          <div className="relative hidden md:flex justify-end">
+          {/* Right Column: Verified GitHub Contributions Proof */}
+          <div className="relative flex justify-center md:justify-end">
             <div className="relative w-full max-w-xl aspect-[1024/625] group">
-              {/* Decorative emerald ambient glow behind image */}
-              <div className="absolute -inset-2 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 rounded-3xl blur-2xl opacity-75 group-hover:opacity-100 transition duration-500" />
+              <div className="absolute -inset-2 bg-gradient-to-r from-emerald-500/15 to-teal-500/15 rounded-2xl blur-xl opacity-75 group-hover:opacity-100 transition duration-500" />
 
-              {/* Main Contributions Proof Visual */}
-              <div className="relative w-full h-full rounded-2xl overflow-hidden border border-emerald-500/30 shadow-2xl bg-zinc-950">
+              <div className="relative w-full h-full rounded-xl overflow-hidden border border-zinc-200 shadow-xl bg-zinc-950">
                 <img
                   src={`${import.meta.env.BASE_URL}github_contributions_proof.png`}
-                  alt="Verified 3,257 Open Source GitHub Contributions"
-                  className="w-full h-full object-cover transform group-hover:scale-[1.01] transition-transform duration-500"
+                  alt="Open Source GitHub Contributions"
+                  className="w-full h-full object-cover"
                 />
-                <div className="absolute bottom-3 left-3 right-3 bg-zinc-950/90 backdrop-blur-md border border-zinc-800 px-3.5 py-2 rounded-xl flex items-center justify-between text-xs text-white shadow-lg">
+                <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-zinc-950/90 backdrop-blur-md border border-zinc-800 px-3 py-1.5 rounded-lg flex items-center justify-between text-[11px] sm:text-xs text-white">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="font-mono text-zinc-300">3,257 Contributions Verified</span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <span className="font-mono text-zinc-200">Built from 3,257+ real commits</span>
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    10x Impact Proven
-                  </span>
+                  <span className="hidden sm:inline font-medium text-emerald-400">Open Source</span>
                 </div>
               </div>
             </div>
