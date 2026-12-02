@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { Server, GitBranch, Database } from 'lucide-react';
+import { Server, GitBranch, Database, ChevronDown, ChevronUp } from 'lucide-react';
 import { setSupabaseConfig, hasSupabaseConfig, getSupabaseConfig } from '../services/supabase';
 
 export function Connect() {
@@ -8,6 +8,7 @@ export function Connect() {
 
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
+  const [showByob, setShowByob] = useState(false);
   const isConfigured = hasSupabaseConfig();
   const stored = getSupabaseConfig();
 
@@ -148,7 +149,7 @@ export function Connect() {
           <div className="bg-white border border-zinc-200 p-6 shadow-sm text-center">
             <div className="inline-flex bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold mb-6 items-center">
               <span className="w-2 h-2 bg-emerald-500 rounded-full mr-2 animate-pulse"></span>
-              Connected to Personal Backend
+              Ready to Sign In
             </div>
 
             <button
@@ -160,9 +161,55 @@ export function Connect() {
             </button>
 
             <p className="text-xs text-zinc-500 mt-4">
-              This will authenticate directly with your Supabase instance using strict Row Level
-              Security.
+              Uses GitHub OAuth with strict Row Level Security—your data stays scoped to your
+              account.
             </p>
+
+            <div className="mt-6 pt-4 border-t border-zinc-100 text-left">
+              <button
+                type="button"
+                onClick={() => setShowByob((v) => !v)}
+                className="w-full flex items-center justify-between text-xs font-medium text-zinc-500 hover:text-zinc-800 transition-colors"
+              >
+                <span>Advanced: Bring Your Own Backend (BYOB)</span>
+                {showByob ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+
+              {showByob && (
+                <div className="mt-4 space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 mb-1">
+                      Supabase Project URL
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full border border-zinc-200 rounded p-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                      placeholder="https://xyz.supabase.co"
+                      value={url}
+                      onChange={(e) => setUrl(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 mb-1">
+                      Anon Key (Public)
+                    </label>
+                    <input
+                      type="password"
+                      className="w-full border border-zinc-200 rounded p-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                      placeholder="eyJhbGciOiJIUzI1NiIsInR..."
+                      value={key}
+                      onChange={(e) => setKey(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    onClick={handleConnect}
+                    className="w-full bg-zinc-900 text-white font-bold py-2 px-3 rounded text-xs hover:bg-zinc-800 transition-colors"
+                  >
+                    Connect Custom Supabase
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
