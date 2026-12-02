@@ -428,4 +428,61 @@ describe('LocalHarness.initializeExecution recovery payload', () => {
       process.chdir(originalCwd);
     }
   });
+
+  it('does not persist SUBMITTED when build gate fails and rejects retries until build passes', async () => {
+    const tmpDir = await makeTempDir();
+    const originalCwd = process.cwd();
+    process.chdir(tmpDir);
+
+    try {
+      const { execSync } = await import('child_process');
+      execSync(
+        'git init && git config user.email "test@example.com" && git config user.name "Test" && git remote add origin https://github.com/org/repo && git branch -m main',
+        { cwd: tmpDir },
+      );
+      await fs.writeFile(
+        path.join(tmpDir, 'package.json'),
+        JSON.stringify({ name: 'gate-test', version: '1.0.0', scripts: { build: 'node -e "process.exit(1)"' } }),
+        'utf8',
+      );
+      execSync('git add package.json && git commit -m "init"', { cwd: tmpDir });
+
+      const { LocalHarness } = await import('./LocalHarness.js');
+      const { getWorktreePath } = await import('../git.js');
+
+      const harness = new LocalHarness();
+      const { session_id: sessionId } = await harness.initializeExecution('test build gate');
+      const wtPath = await getWorktreePath(sessionId, tmpDir);
+
+      // First submitForReview must fail due to failing build
+      await assert.rejects(
+        () => harness.submitForReview(sessionId, wtPath),
+        /Pre-Merge Validation Gate failed/,
+      );
+
+      // Status must still be ACTIVE (not SUBMITTED)
+      const stateAfterFail = await readTempState(tmpDir);
+      assert.equal(stateAfterFail.sessions[sessionId].status, 'ACTIVE');
+
+      // Second submitForReview must STILL fail (no idempotent bypass!)
+      await assert.rejects(
+        () => harness.submitForReview(sessionId, wtPath),
+        /Pre-Merge Validation Gate failed/,
+      );
+
+      // Now fix the build script and re-submit
+      await fs.writeFile(
+        path.join(wtPath, 'package.json'),
+        JSON.stringify({ name: 'gate-test', version: '1.0.0', scripts: { build: 'node -e "process.exit(0)"' } }),
+        'utf8',
+      );
+      const okRes = await harness.submitForReview(sessionId, wtPath);
+      assert.equal(okRes.idempotent, false);
+
+      const stateAfterPass = await readTempState(tmpDir);
+      assert.equal(stateAfterPass.sessions[sessionId].status, 'SUBMITTED');
+    } finally {
+      process.chdir(originalCwd);
+    }
+  });
 });

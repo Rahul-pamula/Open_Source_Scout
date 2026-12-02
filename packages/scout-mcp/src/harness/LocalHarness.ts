@@ -21,6 +21,7 @@ import { ProcessManager } from '../harness.js';
 import { CommandBoundaryGuard } from '../guardrails.js';
 import { getGitInfo, createWorktree, removeWorktree, getGitDiff, getChangedFiles, getWorktreeDiff } from '../git.js';
 import {
+  getLocalState,
   getOrCreateLocalSession,
   checkStaleSessions,
   findStaleSession,
@@ -232,10 +233,14 @@ export class LocalHarness {
     prUrl?: string,
     onProgress?: ProgressCallback,
   ): Promise<SubmitResult> {
-    await onProgress?.(10, 100, 'Recording submission status');
-    const { idempotent } = await processLocalSubmit(sessionId, prUrl);
+    await onProgress?.(10, 100, 'Verifying session status');
+    const currentState = await getLocalState();
+    const session = currentState.sessions[sessionId];
+    if (!session) {
+      throw new Error('Session not found in local state');
+    }
 
-    if (idempotent) {
+    if (session.status === 'SUBMITTED') {
       await onProgress?.(100, 100, 'Submission already recorded (idempotent)');
       try {
         await recordTimelineEvent(sessionId, 'SUBMIT', 'Submitted for review (idempotent)', { prUrl, worktreePath });
@@ -252,6 +257,14 @@ export class LocalHarness {
           validation_summary: null,
         },
       };
+    }
+
+    if (session.status === 'BLOCKED') {
+      throw new Error('State transition rejected: cannot submit a blocked session');
+    }
+
+    if (session.status === 'CANCELLED') {
+      throw new Error('State transition rejected: cannot submit a cancelled session');
     }
 
     // Collect evidence.
@@ -274,6 +287,9 @@ export class LocalHarness {
         `Pre-Merge Validation Gate failed: '${buildResult.command}' exited with non-zero code (${buildResult.exit_code}). Fix build and typecheck errors before submitting.\n${buildResult.stderr || buildResult.stdout}`,
       );
     }
+
+    // Only persist SUBMITTED after all validation and build gates pass
+    await processLocalSubmit(sessionId, prUrl);
 
     await onProgress?.(100, 100, 'Review submission completed successfully');
     try {
