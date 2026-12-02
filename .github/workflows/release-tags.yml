@@ -95,7 +95,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          yes | supabase db push --remote -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
+          supabase db push --remote --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then
@@ -181,7 +181,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          yes | supabase db push --remote -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
+          supabase db push --remote --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then
