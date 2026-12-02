@@ -1,22 +1,42 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Landing } from './pages/Landing';
-import { Setup } from './pages/Setup';
 import { Connect } from './pages/Connect';
-import { MissionControl } from './pages/MissionControl';
-import { DiscoveryPage } from './pages/DiscoveryPage';
-import { AutomationPage } from './pages/AutomationPage';
-import { AssignedPage } from './pages/AssignedPage';
-import { ReviewPage } from './pages/ReviewPage';
-import { MergedPage } from './pages/MergedPage';
-import { DroppedPage } from './pages/DroppedPage';
-import { Identity } from './pages/Identity';
-import { Onboarding } from './pages/Onboarding';
-import { Docs } from './pages/Docs';
-import { OAuthCallback } from './pages/OAuthCallback';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { hasSupabaseConfig } from './services/supabase';
-import McpSetupPage from './pages/McpSetup';
+
+const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
+const MissionControl = lazy(() =>
+  import('./pages/MissionControl').then((m) => ({ default: m.MissionControl })),
+);
+const DiscoveryPage = lazy(() =>
+  import('./pages/DiscoveryPage').then((m) => ({ default: m.DiscoveryPage })),
+);
+const AutomationPage = lazy(() =>
+  import('./pages/AutomationPage').then((m) => ({ default: m.AutomationPage })),
+);
+const AssignedPage = lazy(() =>
+  import('./pages/AssignedPage').then((m) => ({ default: m.AssignedPage })),
+);
+const ReviewPage = lazy(() =>
+  import('./pages/ReviewPage').then((m) => ({ default: m.ReviewPage })),
+);
+const MergedPage = lazy(() =>
+  import('./pages/MergedPage').then((m) => ({ default: m.MergedPage })),
+);
+const DroppedPage = lazy(() =>
+  import('./pages/DroppedPage').then((m) => ({ default: m.DroppedPage })),
+);
+const Identity = lazy(() => import('./pages/Identity').then((m) => ({ default: m.Identity })));
+const Onboarding = lazy(() =>
+  import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })),
+);
+const Docs = lazy(() => import('./pages/Docs').then((m) => ({ default: m.Docs })));
+const OAuthCallback = lazy(() =>
+  import('./pages/OAuthCallback').then((m) => ({ default: m.OAuthCallback })),
+);
+const McpSetupPage = lazy(() => import('./pages/McpSetup'));
 
 function ProtectedRoute({
   children,
@@ -54,54 +74,62 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/setup" element={<Setup />} />
-          <Route path="/mcp-setup" element={<McpSetupPage />} />
-          <Route path="/signin" element={<Connect />} />
-          <Route path="/connect" element={<Navigate to="/signin" replace />} />
-          <Route path="/oauth/callback/:provider" element={<OAuthCallback />} />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center text-zinc-500 font-mono text-sm">
+              Loading...
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/setup" element={<Setup />} />
+            <Route path="/mcp-setup" element={<McpSetupPage />} />
+            <Route path="/signin" element={<Connect />} />
+            <Route path="/connect" element={<Navigate to="/signin" replace />} />
+            <Route path="/oauth/callback/:provider" element={<OAuthCallback />} />
 
-          <Route path="/docs" element={<Docs />}>
-            <Route index element={<Navigate to="01_welcome_to_scout" replace />} />
-            <Route path="*" element={<Docs />} />
-          </Route>
-
-          <Route
-            path="/signin/onboard"
-            element={
-              <ProtectedRoute requireOnboarding={false}>
-                <Onboarding />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/onboarding" element={<Navigate to="/signin/onboard" replace />} />
-
-          <Route
-            path="/app"
-            element={
-              <ProtectedRoute requireOnboarding={true}>
-                <Layout />
-              </ProtectedRoute>
-            }
-          >
-            <Route element={<MissionControl />}>
-              <Route index element={<Navigate to="discovery" replace />} />
-              <Route path="discovery" element={<DiscoveryPage />} />
-              <Route path="automation" element={<AutomationPage />} />
-              <Route path="assigned" element={<AssignedPage />} />
-              <Route path="review" element={<ReviewPage />} />
-              <Route path="merged" element={<MergedPage />} />
-              <Route path="dropped" element={<DroppedPage />} />
-              {/* Legacy redirect */}
-              <Route path="pipeline" element={<Navigate to="/app/automation" replace />} />
+            <Route path="/docs" element={<Docs />}>
+              <Route index element={<Navigate to="01_welcome_to_scout" replace />} />
+              <Route path="*" element={<Docs />} />
             </Route>
-            <Route path="identity" element={<Identity />} />
-          </Route>
 
-          {/* Catch-all redirect */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route
+              path="/signin/onboard"
+              element={
+                <ProtectedRoute requireOnboarding={false}>
+                  <Onboarding />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/onboarding" element={<Navigate to="/signin/onboard" replace />} />
+
+            <Route
+              path="/app"
+              element={
+                <ProtectedRoute requireOnboarding={true}>
+                  <Layout />
+                </ProtectedRoute>
+              }
+            >
+              <Route element={<MissionControl />}>
+                <Route index element={<Navigate to="discovery" replace />} />
+                <Route path="discovery" element={<DiscoveryPage />} />
+                <Route path="automation" element={<AutomationPage />} />
+                <Route path="assigned" element={<AssignedPage />} />
+                <Route path="review" element={<ReviewPage />} />
+                <Route path="merged" element={<MergedPage />} />
+                <Route path="dropped" element={<DroppedPage />} />
+                {/* Legacy redirect */}
+                <Route path="pipeline" element={<Navigate to="/app/automation" replace />} />
+              </Route>
+              <Route path="identity" element={<Identity />} />
+            </Route>
+
+            {/* Catch-all redirect */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

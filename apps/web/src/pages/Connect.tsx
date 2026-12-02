@@ -54,7 +54,7 @@ export function Connect() {
             <>
               <Link to="/" className="inline-flex items-center gap-2 mb-4">
                 <img
-                  src={`${import.meta.env.BASE_URL}logo.jpg`}
+                  src={`${import.meta.env.BASE_URL}favicon.png`}
                   alt="Open Source Scout"
                   className="w-10 h-10 rounded-lg shadow-sm"
                 />
