@@ -18,8 +18,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 export class AutonomousWorker {
 
-  async runWorker(authHeader: string | undefined, userId: string, profile: any, count: number = 5, explicit: boolean = false) {
-    console.log(`[Worker] Starting autonomous run for user: ${userId}, count: ${count}, explicit: ${explicit}`);
+  async runWorker(authHeader: string, userId: string, profile: any, count: number = 5) {
+    const boundedCount = Math.min(Math.max(Math.trunc(count || 5), 1), 5);
+    console.log(`[Worker] Starting autonomous run for user: ${userId}, count: ${boundedCount}`);
     
     // 0. Check Daily Automation Limits (Max 25/day)
     const { data: currentCount, error } = await supabase.rpc('increment_automation_count', {
@@ -32,32 +33,21 @@ export class AutonomousWorker {
       return;
     }
     
-    if (currentCount + count > 25) {
+    if (currentCount + boundedCount > 25) {
       console.warn(`[Worker] User ${userId} would exceed daily limit of 25. Current: ${currentCount}`);
       return;
     }
 
-    // 1. Fetch Policy — if user explicitly clicked Automate Now, treat it as L3 consent
-    const policy = explicit
-      ? {
-          level: 'L3' as const,
-          enabled: true,
-          allowedRepositories: [],
-          allowedIntents: [],
-          minimumMatchScore: 0,   // No score gate for explicit runs
-          maximumDailyEngagements: 25,
-          cooldownMinutes: 0,
-          requireNoClaimant: false,
-        }
-      : await autonomyPolicyService.getPolicy(userId, authHeader);
+    // 1. Fetch Policy — never allow caller-supplied flags to override autonomy policy
+    const policy = await autonomyPolicyService.getPolicy(userId, authHeader);
     
-    // 2. Fetch Discovered Issues — use service client to bypass RLS issues
-    const issues = await trackingService.getTasks(authHeader || '');
-    const discoveredIssues = issues.filter(i => i.state === 'QUEUED');
+    // 2. Fetch Discovered Issues scoped to the authenticated user
+    const issues = await trackingService.getTasks(authHeader, userId);
+    const discoveredIssues = issues.filter(i => i.state === 'DISCOVERED' || i.state === 'QUEUED');
     
     console.log(`[Worker] Found ${discoveredIssues.length} DISCOVERED issues to process`);
     
-    const targets = discoveredIssues.slice(0, count);
+    const targets = discoveredIssues.slice(0, boundedCount);
     
     let successCount = 0;
     
