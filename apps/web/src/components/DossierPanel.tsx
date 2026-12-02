@@ -12,7 +12,7 @@ import {
   ChevronUp,
   Shield,
 } from 'lucide-react';
-import { supabase } from '../services/supabase';
+import { supabase, getGitHubTokenHeaders } from '../services/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import type { NormalizedIssue, EvaluationResult } from '../types';
 import type { RelevanceScoreBreakdown, IssueScoringTarget } from '../types/relevance';
@@ -39,7 +39,7 @@ type DraftState =
   | 'POST_ERROR';
 
 export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps) {
-  const { user, userProfile } = useAuth();
+  const { user, session, userProfile } = useAuth();
 
   const [issue, setIssue] = useState<NormalizedIssue | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
@@ -271,6 +271,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
 
     try {
       const { error: postError } = await supabase.functions.invoke('engage', {
+        headers: getGitHubTokenHeaders(session),
         body: {
           owner,
           repo,

@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireAuth } from '../_shared/auth.ts'
-import { githubAdapter } from '../_shared/github.ts'
+import { createGitHubClient } from '../_shared/github.ts'
 import { filterEngine } from '../_shared/filter.ts'
 
 serve(async (req) => {
@@ -28,7 +28,8 @@ serve(async (req) => {
       })
     }
 
-    const rawIssues = await githubAdapter.searchIssues(query, limit)
+    const gh = createGitHubClient(req)
+    const rawIssues = await gh.searchIssues(query, limit)
     const eligibleIssues = filterEngine.filterEligibleIssues(rawIssues)
 
     return new Response(JSON.stringify({

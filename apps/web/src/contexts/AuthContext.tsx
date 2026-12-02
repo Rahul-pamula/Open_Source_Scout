@@ -8,7 +8,12 @@ import {
   type ReactNode,
 } from 'react';
 import { type Session, type User, type AuthChangeEvent } from '@supabase/supabase-js';
-import { supabase, hasSupabaseConfig } from '../services/supabase';
+import {
+  supabase,
+  hasSupabaseConfig,
+  persistGitHubProviderToken,
+  clearGitHubProviderToken,
+} from '../services/supabase';
 import type { UserProfile, ExperienceLevel } from '../types/user';
 import { normalizeExperienceLevel, createDefaultUserProfile } from '../types/user';
 
@@ -74,6 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       setSession(session);
       setUser(session?.user ?? null);
+      if (session?.provider_token) {
+        persistGitHubProviderToken(session.provider_token);
+      }
 
       if (session?.user) {
         await fetchProfile(session.user.id);
@@ -92,6 +100,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
         setSession(session);
         setUser(session?.user ?? null);
+        if (session?.provider_token) {
+          persistGitHubProviderToken(session.provider_token);
+        } else if (!session) {
+          clearGitHubProviderToken();
+        }
 
         if (session?.user) {
           await fetchProfile(session.user.id);
@@ -114,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signInWithOAuth({
       provider: 'github',
       options: {
+        scopes: 'public_repo read:user user:email',
         redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
       },
     });
@@ -121,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (!hasSupabaseConfig()) return;
+    clearGitHubProviderToken();
     await supabase.auth.signOut();
   }, []);
 

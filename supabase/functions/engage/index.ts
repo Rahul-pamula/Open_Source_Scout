@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireAuth } from '../_shared/auth.ts'
-import { githubAdapter } from '../_shared/github.ts'
+import { createUserGitHubWriteClient } from '../_shared/github.ts'
 import { rateLimiterService } from '../_shared/rateLimiter.ts'
 import { idempotencyService } from '../_shared/idempotency.ts'
 
@@ -40,8 +40,10 @@ serve(async (req) => {
       })
     }
 
+    const userGitHub = createUserGitHubWriteClient(req)
+
     // Validate issue exists and is open
-    const issue = await githubAdapter.fetchIssue(owner, repo, parseInt(number))
+    const issue = await userGitHub.fetchIssue(owner, repo, parseInt(number))
     if (issue.state !== 'open') {
       return new Response(JSON.stringify({ error: 'Issue is not open' }), {
         status: 400,
@@ -64,8 +66,8 @@ serve(async (req) => {
       draft
     )
 
-    // 3. Post comment
-    const result = await githubAdapter.postComment(owner, repo, parseInt(number), draft)
+    // 3. Post comment using the authenticated user's GitHub token
+    const result = await userGitHub.postComment(owner, repo, parseInt(number), draft)
     
     // 4. Record success
     await idempotencyService.recordSuccessfulEngagement(authHeader, idempotencyKey, result.commentId)
