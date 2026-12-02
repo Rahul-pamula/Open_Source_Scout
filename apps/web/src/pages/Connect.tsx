@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Server, GitBranch, Database, ChevronDown, ChevronUp } from 'lucide-react';
+import { Server, GitBranch, Database, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
 import { setSupabaseConfig, hasSupabaseConfig, getSupabaseConfig } from '../services/supabase';
 
 export function Connect() {
   const { signInWithGithub } = useAuth();
   const [searchParams] = useSearchParams();
+  const isByobMode = searchParams.get('mode') === 'byob';
 
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
-  const [showByob, setShowByob] = useState(searchParams.get('mode') === 'byob');
+  const [showByob, setShowByob] = useState(isByobMode);
   const isConfigured = hasSupabaseConfig();
   const stored = getSupabaseConfig();
 
@@ -41,16 +42,40 @@ export function Connect() {
     window.location.reload();
   };
 
+  const showConnectForm = !isConfigured || isByobMode;
+
   return (
     <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4 font-sans">
       <div className="max-w-md w-full">
         <div className="mb-8 text-center">
-          <Server className="h-12 w-12 text-zinc-900 mx-auto mb-4" />
-          <h1 className="text-3xl font-black text-zinc-900 tracking-tight">Connect Backend</h1>
-          <p className="text-zinc-600 mt-2">Link your decentralized infrastructure.</p>
+          {showConnectForm ? (
+            <>
+              <Server className="h-10 w-10 text-zinc-900 mx-auto mb-3" />
+              <h1 className="text-3xl font-black text-zinc-900 tracking-tight">
+                Connect Your Backend
+              </h1>
+              <p className="text-zinc-600 mt-2 text-sm">
+                Link your personal Supabase project (BYOB).
+              </p>
+            </>
+          ) : (
+            <>
+              <Link to="/" className="inline-flex items-center gap-2 mb-4">
+                <img
+                  src={`${import.meta.env.BASE_URL}logo.jpg`}
+                  alt="Open Source Scout"
+                  className="w-10 h-10 rounded-lg shadow-sm"
+                />
+              </Link>
+              <h1 className="text-3xl font-black text-zinc-900 tracking-tight">Sign in to Scout</h1>
+              <p className="text-zinc-600 mt-2 text-sm">
+                Discover uncontested GitHub issues and track your PRs.
+              </p>
+            </>
+          )}
         </div>
 
-        {!isConfigured ? (
+        {showConnectForm ? (
           <div className="bg-white border border-zinc-200 p-6 shadow-sm">
             <div className="mb-6">
               <h3 className="font-bold text-zinc-900 flex items-center mb-1">
@@ -179,6 +204,13 @@ export function Connect() {
 
               {showByob && (
                 <div className="mt-4 space-y-3">
+                  <Link
+                    to="/setup"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                  >
+                    New to BYOB? Follow the step-by-step setup guide
+                    <ArrowRight size={12} />
+                  </Link>
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 mb-1">
                       Supabase Project URL
