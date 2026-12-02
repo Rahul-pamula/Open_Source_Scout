@@ -107,7 +107,15 @@ const getSupabaseClient = () => {
   }
 
   // Config changed (e.g. user set up a new project) — create a fresh client
-  _cachedClient = createClient(config.url, config.key);
+  // Use PKCE flow so access_token / provider_token / refresh_token never appear in the URL
+  _cachedClient = createClient(config.url, config.key, {
+    auth: {
+      flowType: 'pkce',
+      detectSessionInUrl: true,
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+  });
   _cachedUrl = config.url;
   _cachedKey = config.key;
   return _cachedClient;
