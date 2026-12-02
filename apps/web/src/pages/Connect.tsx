@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Server, GitBranch, Database, ChevronDown, ChevronUp } from 'lucide-react';
 import { setSupabaseConfig, hasSupabaseConfig, getSupabaseConfig } from '../services/supabase';
 
 export function Connect() {
   const { signInWithGithub } = useAuth();
+  const [searchParams] = useSearchParams();
 
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
-  const [showByob, setShowByob] = useState(false);
+  const [showByob, setShowByob] = useState(searchParams.get('mode') === 'byob');
   const isConfigured = hasSupabaseConfig();
   const stored = getSupabaseConfig();
 
