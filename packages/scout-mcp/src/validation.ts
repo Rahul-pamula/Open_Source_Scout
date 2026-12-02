@@ -1,9 +1,9 @@
-import { exec } from 'child_process';
-import { promisify } from 'util';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { ProcessManager, TimeoutError } from './harness.js';
 
-const execAsync = promisify(exec);
+const defaultValidationProcessManager = new ProcessManager();
 
 export type NodePackageManager = 'pnpm' | 'yarn' | 'bun' | 'npm';
 
@@ -176,25 +176,50 @@ export function resolveLintCommand(cwd: string = process.cwd()): string | null {
 
 /**
  * Checks for a custom validation_command defined in scout.json, .scout.json, or .scout/config.json.
+ * Inside a git repository with HEAD, reads from the trusted HEAD commit so untrusted worktree
+ * edits by an agent cannot inject arbitrary validation commands.
  */
 export function loadScoutConfigValidationCommand(cwd: string = process.cwd()): string | null {
-  const candidatePaths = [
-    path.join(cwd, 'scout.json'),
-    path.join(cwd, '.scout.json'),
-    path.join(cwd, '.scout', 'config.json'),
-  ];
+  const candidateRelPaths = ['scout.json', '.scout.json', '.scout/config.json'];
 
-  for (const configPath of candidatePaths) {
-    if (fs.existsSync(configPath)) {
-      try {
-        const raw = fs.readFileSync(configPath, 'utf8');
+  let hasGitHead = false;
+  try {
+    if (fs.existsSync(path.join(cwd, '.git'))) {
+      execFileSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd, stdio: 'ignore' });
+      hasGitHead = true;
+    }
+  } catch {
+    hasGitHead = false;
+  }
+
+  for (const relPath of candidateRelPaths) {
+    try {
+      let raw: string | null = null;
+      if (hasGitHead) {
+        try {
+          raw = execFileSync('git', ['show', `HEAD:${relPath}`], {
+            cwd,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+          });
+        } catch {
+          raw = null;
+        }
+      } else {
+        const configPath = path.join(cwd, relPath);
+        if (fs.existsSync(configPath)) {
+          raw = fs.readFileSync(configPath, 'utf8');
+        }
+      }
+
+      if (raw !== null) {
         const parsed = JSON.parse(raw);
         if (typeof parsed.validation_command === 'string' && parsed.validation_command.trim()) {
           return parsed.validation_command.trim();
         }
-      } catch {
-        // Ignore read/parse errors
       }
+    } catch {
+      // Ignore read/parse errors
     }
   }
 
@@ -573,7 +598,11 @@ export interface BuildVerificationResult {
   exit_code: number | null;
 }
 
-export async function runBuildVerification(cwd: string = process.cwd()): Promise<BuildVerificationResult> {
+export async function runBuildVerification(
+  cwd: string = process.cwd(),
+  processManager: ProcessManager = defaultValidationProcessManager,
+  sessionId: string = 'validation',
+): Promise<BuildVerificationResult> {
   const resolved = resolveBuildVerificationCommand(cwd);
   if (!resolved) {
     return {
@@ -587,27 +616,24 @@ export async function runBuildVerification(cwd: string = process.cwd()): Promise
   }
 
   try {
-    const { stdout, stderr } = await execAsync(resolved.command, {
-      cwd,
-      timeout: 300000,
-      maxBuffer: 10 * 1024 * 1024,
-    });
+    const res = await processManager.runCommand(sessionId, resolved.command, cwd, 300000);
+    const passed = res.exitCode === 0;
     return {
-      verified: true,
+      verified: passed,
       command: resolved.command,
       type: resolved.type,
-      stdout: capValidationOutput(stdout),
-      stderr: capValidationOutput(stderr),
-      exit_code: 0,
+      stdout: capValidationOutput(res.stdout),
+      stderr: capValidationOutput(res.stderr),
+      exit_code: res.exitCode ?? 1,
     };
   } catch (err: any) {
     return {
       verified: false,
       command: resolved.command,
       type: resolved.type,
-      stdout: capValidationOutput(err.stdout || ''),
-      stderr: capValidationOutput(err.stderr || err.message || ''),
-      exit_code: typeof err.code === 'number' ? err.code : 1,
+      stdout: '',
+      stderr: capValidationOutput(err?.message || ''),
+      exit_code: 1,
     };
   }
 }
@@ -620,7 +646,11 @@ export interface LintCheckResult {
   exit_code: number | null;
 }
 
-export async function runLintCheck(cwd: string = process.cwd()): Promise<LintCheckResult> {
+export async function runLintCheck(
+  cwd: string = process.cwd(),
+  processManager: ProcessManager = defaultValidationProcessManager,
+  sessionId: string = 'validation',
+): Promise<LintCheckResult> {
   const command = resolveLintCommand(cwd);
   if (!command) {
     return {
@@ -633,30 +663,32 @@ export async function runLintCheck(cwd: string = process.cwd()): Promise<LintChe
   }
 
   try {
-    const { stdout, stderr } = await execAsync(command, {
-      cwd,
-      timeout: 300000,
-      maxBuffer: 10 * 1024 * 1024,
-    });
+    const res = await processManager.runCommand(sessionId, command, cwd, 300000);
+    const passed = res.exitCode === 0;
     return {
-      passed: true,
+      passed,
       command,
-      stdout: capValidationOutput(stdout),
-      stderr: capValidationOutput(stderr),
-      exit_code: 0,
+      stdout: capValidationOutput(res.stdout),
+      stderr: capValidationOutput(res.stderr),
+      exit_code: res.exitCode ?? 1,
     };
   } catch (err: any) {
     return {
       passed: false,
       command,
-      stdout: capValidationOutput(err.stdout || ''),
-      stderr: capValidationOutput(err.stderr || err.message || ''),
-      exit_code: typeof err.code === 'number' ? err.code : 1,
+      stdout: '',
+      stderr: capValidationOutput(err?.message || ''),
+      exit_code: 1,
     };
   }
 }
 
-export async function runAdvisoryValidation(cwd: string = process.cwd(), changedFiles?: string[]) {
+export async function runAdvisoryValidation(
+  cwd: string = process.cwd(),
+  changedFiles?: string[],
+  processManager: ProcessManager = defaultValidationProcessManager,
+  sessionId: string = 'validation',
+) {
   let command: string | null = null;
 
   // If changed files are provided, attempt targeted monorepo workspace testing
@@ -691,32 +723,30 @@ export async function runAdvisoryValidation(cwd: string = process.cwd(), changed
   }
 
   try {
-    // 5-minute timeout for validation commands, up to 10MB exec buffer before capping
-    const { stdout, stderr } = await execAsync(command, { cwd, timeout: 300000, maxBuffer: 10 * 1024 * 1024 });
-    const fullLog = stdout + '\n' + stderr;
+    const res = await processManager.runCommand(sessionId, command, cwd, 300000);
+    const fullLog = res.stdout + '\n' + res.stderr;
+    const passed = res.exitCode === 0;
     return {
       validation_ran: true,
-      validation_passed: true,
-      stdout: capValidationOutput(stdout),
-      stderr: capValidationOutput(stderr),
-      exit_code: 0,
+      validation_passed: passed,
+      stdout: capValidationOutput(res.stdout),
+      stderr: capValidationOutput(res.stderr),
+      exit_code: res.exitCode,
       validation_summary: parseTestOutputSummary(fullLog),
     };
   } catch (e: any) {
-    const exitCode = typeof e.code === 'number' ? e.code : null;
-    const timedOut = e.killed && e.signal === 'SIGTERM';
+    const timedOut = e instanceof TimeoutError;
     const rawStderr = timedOut
-      ? `Validation timed out after 5 minutes.\n${e.stderr || ''}`
-      : e.stderr || e.message || 'Unknown error';
-    const fullLog = (e.stdout || '') + '\n' + rawStderr;
+      ? `Validation timed out after 5 minutes.`
+      : e?.message || 'Unknown error';
 
     return {
       validation_ran: true,
       validation_passed: false,
-      stdout: capValidationOutput(e.stdout || ''),
+      stdout: '',
       stderr: capValidationOutput(rawStderr),
-      exit_code: exitCode,
-      validation_summary: parseTestOutputSummary(fullLog),
+      exit_code: null,
+      validation_summary: null,
     };
   }
 }
