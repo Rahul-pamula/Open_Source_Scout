@@ -285,18 +285,18 @@ export function Landing() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <Link
                 to="/signin"
-                className="bg-emerald-600 text-white font-bold py-3 px-6 hover:bg-emerald-700 transition-colors flex items-center justify-center rounded-lg shadow-sm text-sm sm:text-base"
+                className="bg-emerald-600 text-white font-bold py-3 px-5 hover:bg-emerald-700 transition-colors inline-flex items-center justify-center rounded-lg shadow-sm text-sm whitespace-nowrap"
               >
-                <GitBranch className="mr-2 h-4 w-4" />
+                <GitBranch className="mr-2 h-4 w-4 shrink-0" />
                 Sign in with GitHub
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <ArrowRight className="ml-2 h-4 w-4 shrink-0" />
               </Link>
               <Link
                 to="/signin?mode=byob"
-                className="bg-white text-zinc-900 border border-zinc-300 font-bold py-3 px-5 hover:bg-zinc-50 transition-colors flex items-center justify-center rounded-lg shadow-sm text-sm sm:text-base"
+                className="bg-white text-zinc-900 border border-zinc-300 font-bold py-3 px-5 hover:bg-zinc-50 transition-colors inline-flex items-center justify-center rounded-lg shadow-sm text-sm whitespace-nowrap"
               >
-                <Database className="mr-2 h-4 w-4 text-emerald-600" />
-                Bring Your Own Backend (BYOB)
+                <Database className="mr-2 h-4 w-4 text-emerald-600 shrink-0" />
+                BYOB Setup
               </Link>
             </div>
 
