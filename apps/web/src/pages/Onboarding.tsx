@@ -6,20 +6,30 @@ import { Skills } from './onboarding/Skills';
 export function Onboarding() {
   const { session, refreshProfile } = useAuth();
 
+  const oauthHandle =
+    (session?.user?.user_metadata?.user_name as string | undefined) ||
+    (session?.user?.user_metadata?.preferred_username as string | undefined) ||
+    '';
+
   const [step, setStep] = useState(1);
   const [bio, setBio] = useState('');
-  const [githubHandle, setGithubHandle] = useState('');
+  const [githubHandle, setGithubHandle] = useState(oauthHandle);
   const [error, setError] = useState<string | null>(null);
+
+  const effectiveHandle = (githubHandle || oauthHandle).trim();
 
   const handleNextStep = () => {
     if (step === 1) {
-      if (!githubHandle.trim()) {
+      if (!effectiveHandle) {
         setError('Please enter your GitHub handle.');
         return;
       }
       if (!bio.trim()) {
         setError('Please tell us a bit about yourself.');
         return;
+      }
+      if (!githubHandle && oauthHandle) {
+        setGithubHandle(oauthHandle);
       }
     }
     setError(null);
@@ -80,9 +90,9 @@ export function Onboarding() {
         {step === 1 && (
           <div className="flex flex-col gap-6">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Who are you?</h1>
+              <h1 className="text-3xl font-bold tracking-tight mb-2">Tell us about yourself</h1>
               <p className="text-zinc-500 font-mono text-sm">
-                Provide your GitHub handle and a short bio. Scout uses this to generate
+                Add a short developer bio. Scout uses this to match issues and generate
                 context-aware comments.
               </p>
             </div>
@@ -97,24 +107,31 @@ export function Onboarding() {
               </div>
             )}
 
-            <div className="flex flex-col gap-2">
-              <label htmlFor="github-handle" className="text-sm font-bold text-zinc-900">
-                GitHub Handle
-              </label>
-              <div className="flex items-center">
-                <span className="bg-zinc-100 border-2 border-r-0 border-zinc-200 p-3 text-zinc-500 font-mono text-sm">
-                  @
-                </span>
-                <input
-                  id="github-handle"
-                  type="text"
-                  className="flex-1 border-2 border-zinc-200 p-3 font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors"
-                  placeholder="username"
-                  value={githubHandle}
-                  onChange={(e) => setGithubHandle(e.target.value)}
-                />
+            {oauthHandle ? (
+              <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-mono text-emerald-800">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                Signed in as <strong>@{oauthHandle}</strong>
               </div>
-            </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <label htmlFor="github-handle" className="text-sm font-bold text-zinc-900">
+                  GitHub Handle
+                </label>
+                <div className="flex items-center">
+                  <span className="bg-zinc-100 border-2 border-r-0 border-zinc-200 p-3 text-zinc-500 font-mono text-sm">
+                    @
+                  </span>
+                  <input
+                    id="github-handle"
+                    type="text"
+                    className="flex-1 border-2 border-zinc-200 p-3 font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors"
+                    placeholder="username"
+                    value={githubHandle}
+                    onChange={(e) => setGithubHandle(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col gap-2">
               <label htmlFor="bio-input" className="text-sm font-bold text-zinc-900">
