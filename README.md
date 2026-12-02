@@ -112,7 +112,28 @@ Add this JSON snippet to your AI assistant's MCP configuration file (Cursor, Cli
 
 ## 📚 Documentation
 
-For a deep dive into the architecture, security guardrails, and deployment guides, check out the [Official Documentation](https://rahul-pamula.github.io/Open_Source_Scout/#/docs/01_getting_started/01_welcome).
+| Document                                                            | Description                                                  |
+| :------------------------------------------------------------------ | :----------------------------------------------------------- |
+| [Engineering Roadmap](./docs/ROADMAP_TODO.md)                       | Step-by-step improvement roadmap (Phase 0–8) & completed PRs |
+| [System Architecture](./docs/ARCHITECTURE.md)                       | Dual-engine architecture (Cloud/BYOB Web + Local Scout MCP)  |
+| [Database Schema](./docs/DB_SCHEMA.md)                              | PostgreSQL tables, RLS policies, and schema design           |
+| [State Machine](./docs/STATE_MACHINE.md)                            | Issue & session lifecycle states and transitions             |
+| [Security](./docs/SECURITY.md)                                      | Zero-secrets, OAuth token scoping, and MCP sandboxing        |
+| [API Reference](./docs/API.md)                                      | Supabase Edge Functions & endpoint contracts                 |
+| [MCP Client Setup](./packages/scout-mcp/docs/CLIENT_SETUP_GUIDE.md) | Setup for Cursor, Claude Desktop, Cline, and Windsurf        |
+
+---
+
+## 🚀 Environments & Tag-Driven Releases
+
+Deployments are separated into **Dev** and **Prod** via [release-tags.yml](./.github/workflows/release-tags.yml):
+
+| Tag Pattern  | Target        | URL / Project                                           |
+| :----------- | :------------ | :------------------------------------------------------ |
+| `dev-fe-v*`  | Dev Frontend  | `https://rahul-pamula.github.io/Open_Source_Scout/dev/` |
+| `dev-be-v*`  | Dev Backend   | Dev Supabase (migrations + Edge Functions)              |
+| `prod-fe-v*` | Prod Frontend | `https://rahul-pamula.github.io/Open_Source_Scout/`     |
+| `prod-be-v*` | Prod Backend  | Prod Supabase (migrations + Edge Functions)             |
 
 ---
 

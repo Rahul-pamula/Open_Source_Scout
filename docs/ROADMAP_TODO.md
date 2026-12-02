@@ -32,7 +32,7 @@
 
 ## Phase 0: Immediate Security Containment (P0)
 
-- [ ] **0.1 Purge Committed Supabase `service_role` JWT & Rotate Keys**
+- [x] **0.1 Purge Committed Supabase `service_role` JWT & Rotate Keys**
   - **Priority:** P0
   - **Why it matters:** A live `service_role` JWT for project `sskncjaaiuexwsdkmjpf` is tracked in git, allowing anyone with repo access to bypass all RLS policies, read/modify all user rows, and access admin APIs.
   - **Files/modules affected:** `apps/web/test-evaluate.js:1-11`
@@ -40,7 +40,7 @@
   - **Acceptance criteria:** `apps/web/test-evaluate.js` is absent from `HEAD` and git history; old JWT returns `401 Unauthorized`.
   - **Required tests or verification:** Verify `git log --all -- apps/web/test-evaluate.js` is empty and test old key against `/rest/v1/` returns `401`.
 
-- [ ] **0.2 Authenticate & Scope `worker` Edge Function (or Retire Until Needed)**
+- [x] **0.2 Authenticate & Scope `worker` Edge Function (or Retire Until Needed)** _(Done: Issue #1009 → PR #1014)_
   - **Priority:** P0
   - **Why it matters:** `worker/index.ts` has `verify_jwt = false`, never calls `requireAuth(req)`, trusts `userId`, `profile`, and `explicit: true` from the request body, and mutates `increment_automation_count` via `service_role`.
   - **Files/modules affected:** `supabase/config.toml:449-451`, `supabase/functions/worker/index.ts:6-57`, `supabase/functions/_shared/worker.ts:15-56,181-184`
@@ -48,7 +48,7 @@
   - **Acceptance criteria:** Unauthenticated `POST /functions/v1/worker` returns `401`; caller cannot supply another user's `userId` or override `autonomy_policy`.
   - **Required tests or verification:** Integration test sending unauthenticated request and cross-user `userId` payload, asserting `401`/`403`.
 
-- [ ] **0.3 Replace Shared Operator `GITHUB_TOKEN` With Per-User OAuth `provider_token`**
+- [x] **0.3 Replace Shared Operator `GITHUB_TOKEN` With Per-User OAuth `provider_token`** _(Done: Issue #1010 → PR #1015)_
   - **Priority:** P0
   - **Why it matters:** `github.ts` uses a single server `GITHUB_TOKEN` for all users. Any signed-up user's `engage` comments post from the maintainer's GitHub account (impersonation/ban risk, shared quota exhaustion, and private-repo exposure if the server token has `repo` scope).
   - **Files/modules affected:** `supabase/functions/_shared/github.ts:5-24,126-150`, `supabase/functions/engage/index.ts:68`, `supabase/functions/search/index.ts:31`, `supabase/functions/dossier/index.ts:26,33`, `supabase/functions/tracking/index.ts:56`, `apps/web/src/contexts/AuthContext.tsx:114-119`
@@ -56,7 +56,7 @@
   - **Acceptance criteria:** Comments posted by User B appear on GitHub authored by User B; server `GITHUB_TOKEN` (if any) has zero write/private scopes.
   - **Required tests or verification:** End-to-end test in Dev Supabase (`mckgfmdikscqzylqgxwv`) claiming an issue as a second GitHub account and verifying comment author.
 
-- [ ] **0.4 Fix `LocalHarness.submitForReview` Pre-Merge Validation Gate Bypass**
+- [x] **0.4 Fix `LocalHarness.submitForReview` Pre-Merge Validation Gate Bypass** _(Done: Issue #1011 → PR #1016)_
   - **Priority:** P0
   - **Why it matters:** `processLocalSubmit()` persists `status = 'SUBMITTED'` _before_ `runBuildVerification()` runs; if the build fails, calling `submit_for_review` a second time hits `idempotent: true` and skips the build gate completely.
   - **Files/modules affected:** `packages/scout-mcp/src/harness/LocalHarness.ts:236-277`
@@ -64,7 +64,7 @@
   - **Acceptance criteria:** Failing build leaves session `ACTIVE`; a second `submit_for_review` re-runs validation and still rejects until the build passes.
   - **Required tests or verification:** Add a `LocalHarness` integration test in `packages/scout-mcp/src/harness/LocalHarness.test.ts` invoking `submitForReview` twice with a failing build, asserting both reject and only a passing build transitions to `SUBMITTED`.
 
-- [ ] **0.5 Route `validation.ts` Commands Through `ProcessManager` & Sandboxed Execution**
+- [x] **0.5 Route `validation.ts` Commands Through `ProcessManager` & Sandboxed Execution** _(Done: Issue #1012 → PR #1017)_
   - **Priority:** P0
   - **Why it matters:** `runBuildVerification`, `runLintCheck`, and `runAdvisoryValidation` call `execAsync` directly, bypassing `sanitizeEnvironment()` (leaking `GITHUB_TOKEN`/`AWS_*`/`DATABASE_URL` to repo scripts or agent-edited `scout.json`/`package.json`) and bypassing `CommandBoundaryGuard` and `cancel_session` process tracking.
   - **Files/modules affected:** `packages/scout-mcp/src/validation.ts:180-212,590,636,695`, `packages/scout-mcp/src/harness.ts:17-52,99-107`, `packages/scout-mcp/src/guardrails.ts:38-107`
@@ -72,7 +72,7 @@
   - **Acceptance criteria:** Validation commands inherit zero host secret env vars, are killable via `cancel_session`, and cannot read `~/.ssh` or `~/.aws`.
   - **Required tests or verification:** Unit/integration tests in `packages/scout-mcp/src/validation.test.ts` and `guardrails.test.ts` covering secret env stripping, `scout.json` tamper resistance, and shell bypass vectors.
 
-- [ ] **0.6 Build Tag-Driven Dev/Prod CI/CD Pipeline First (`dev-fe-v*`, `dev-be-v*`, `prod-fe-v*`, `prod-be-v*`)**
+- [x] **0.6 Build Tag-Driven Dev/Prod CI/CD Pipeline First (`dev-fe-v*`, `dev-be-v*`, `prod-fe-v*`, `prod-be-v*`)** _(Done: `release-tags.yml` + `/dev/` live)_
   - **Priority:** P1 (Build First — Enables Safe Dev Testing Before Merging to `main`)
   - **Why it matters:** Without isolated tag-based Dev & Prod pipelines for Frontend and Backend, developers cannot test changes live on Dev (`mckgfmdikscqzylqgxwv` + `/dev/`) before merging PRs into `main`, and `deploy.yml` currently runs concurrently with `ci.yml` without waiting for tests.
   - **Files/modules affected:** `.github/workflows/deploy.yml`, `.github/workflows/ci.yml`, `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/public/404.html`
