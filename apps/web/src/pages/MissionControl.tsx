@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../services/supabase';
+import { supabase, getGitHubTokenHeaders } from '../services/supabase';
 import type { Task } from '../types';
 import {
   Loader2,
@@ -217,6 +217,7 @@ export function MissionControl() {
 
       // 2. Execute Engagement (Post to GitHub)
       const { error: engageError } = await supabase.functions.invoke('engage', {
+        headers: getGitHubTokenHeaders(session),
         body: {
           owner,
           repo,
@@ -458,6 +459,7 @@ export function MissionControl() {
 
         // 2. Execute Engagement (Post Comment)
         const { error: engageError } = await supabase.functions.invoke('engage', {
+          headers: getGitHubTokenHeaders(session),
           body: {
             owner,
             repo,

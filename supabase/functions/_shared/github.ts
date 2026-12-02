@@ -2,7 +2,12 @@ import type { NormalizedIssue, NormalizedComment, GitHubSnapshot } from './types
 import { getSecret } from './secrets.ts';
 
 export class GitHubAdapter {
+  constructor(private readonly overrideToken?: string) {}
+
   private get token(): string {
+    if (this.overrideToken !== undefined) {
+      return this.overrideToken;
+    }
     try {
       return getSecret('GITHUB_TOKEN');
     } catch (e) {
@@ -182,3 +187,30 @@ export class GitHubAdapter {
 }
 
 export const githubAdapter = new GitHubAdapter();
+
+/**
+ * Returns a per-request GitHubAdapter using the caller's OAuth token when provided,
+ * falling back to the server's read-only GITHUB_TOKEN for public search/read endpoints.
+ */
+export function createGitHubClient(req?: Request): GitHubAdapter {
+  const userToken = req?.headers.get('x-github-token')?.trim();
+  return userToken ? new GitHubAdapter(userToken) : githubAdapter;
+}
+
+/**
+ * Returns a per-request GitHubAdapter for write operations (e.g. posting comments).
+ * Requires the caller's own GitHub OAuth token so actions never impersonate the platform operator,
+ * unless ALLOW_SHARED_GITHUB_TOKEN=true is explicitly set for single-tenant self-hosting.
+ */
+export function createUserGitHubWriteClient(req: Request): GitHubAdapter {
+  const userToken = req.headers.get('x-github-token')?.trim();
+  if (userToken) {
+    return new GitHubAdapter(userToken);
+  }
+  if (Deno.env.get('ALLOW_SHARED_GITHUB_TOKEN') === 'true') {
+    return githubAdapter;
+  }
+  throw new Error(
+    'Unauthorized: GitHub OAuth token is required to post comments. Please sign out and sign in with GitHub again.',
+  );
+}
