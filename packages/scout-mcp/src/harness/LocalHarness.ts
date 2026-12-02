@@ -276,12 +276,12 @@ export class LocalHarness {
 
     // Advisory validation (runs scout:validate if present).
     await onProgress?.(60, 100, 'Running advisory validation checks');
-    const validationResult = await runAdvisoryValidation(worktreePath, changedFiles);
+    const validationResult = await runAdvisoryValidation(worktreePath, changedFiles, this.processManager, sessionId);
     await recordValidationResults(sessionId, validationResult);
 
     // Pre-Merge Validation Gate (Hard Stop):
     // Refuse submission if production build or typechecking fails
-    const buildResult = await runBuildVerification(worktreePath);
+    const buildResult = await runBuildVerification(worktreePath, this.processManager, sessionId);
     if (!buildResult.verified) {
       throw new Error(
         `Pre-Merge Validation Gate failed: '${buildResult.command}' exited with non-zero code (${buildResult.exit_code}). Fix build and typecheck errors before submitting.\n${buildResult.stderr || buildResult.stdout}`,

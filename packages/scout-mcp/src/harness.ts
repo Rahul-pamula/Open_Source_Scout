@@ -9,54 +9,77 @@ export class TimeoutError extends Error {
 }
 
 /**
- * Strips secrets, access tokens, and sensitive credential environment variables
- * before passing host environment to spawned child processes.
+ * Allowlist-based environment sanitizer.
+ * Only forwards safe runtime/toolchain variables to child processes, stripping all
+ * secrets, tokens, keys, and dangerous dynamic-linker/interpreter injection vars.
  */
 export function sanitizeEnvironment(rawEnv: NodeJS.ProcessEnv = process.env): Record<string, string> {
-  const sanitized: Record<string, string> = {};
-  const SENSITIVE_KEY_PATTERNS = [
-    /TOKEN/i,
-    /SECRET/i,
-    /PASSWORD/i,
-    /API_?KEY/i,
-    /AUTH/i,
-    /CREDENTIAL/i,
-    /PRIVATE_?KEY/i,
-    /^GH_/i,
-    /^GITHUB_/i,
-    /^AWS_/i,
-    /^DATABASE_URL$/i,
-    /^REDIS_URL$/i,
-    /^LD_PRELOAD$/i,
-    /^LD_LIBRARY_PATH$/i,
-    /^DYLD_INSERT_LIBRARIES$/i,
-    /^DYLD_LIBRARY_PATH$/i,
-    /^NODE_OPTIONS$/i,
-    /^PYTHONPATH$/i,
-  ];
+  const SAFE_ENV_KEYS = new Set([
+    'PATH',
+    'Path',
+    'HOME',
+    'USERPROFILE',
+    'SHELL',
+    'TERM',
+    'LANG',
+    'TZ',
+    'TMPDIR',
+    'TEMP',
+    'TMP',
+    'USER',
+    'LOGNAME',
+    'PWD',
+    'CI',
+    'NODE_ENV',
+    'SCOUT_TEST_VAR',
+    'NO_COLOR',
+    'FORCE_COLOR',
+    'COLORTERM',
+    'SystemRoot',
+    'SystemDrive',
+    'COMSPEC',
+    'ComSpec',
+    'PATHEXT',
+    'APPDATA',
+    'LOCALAPPDATA',
+    'PROGRAMFILES',
+    'ProgramFiles',
+    'ProgramFiles(x86)',
+    'CommonProgramFiles',
+    'CARGO_HOME',
+    'RUSTUP_HOME',
+    'GOPATH',
+    'GOROOT',
+    'GOMODCACHE',
+    'VIRTUAL_ENV',
+    'NVM_DIR',
+    'VOLTA_HOME',
+    'PNPM_HOME',
+    'BUN_INSTALL',
+    'DENO_DIR',
+    'DOTNET_ROOT',
+    'JAVA_HOME',
+    'M2_HOME',
+    'GRADLE_USER_HOME',
+    'ANDROID_HOME',
+    'SDKROOT',
+  ]);
+  const SAFE_ENV_PREFIXES = ['LC_', 'XDG_'];
 
+  const sanitized: Record<string, string> = {};
   for (const [key, value] of Object.entries(rawEnv)) {
     if (value === undefined) continue;
-    const isSensitive = SENSITIVE_KEY_PATTERNS.some((pattern) => pattern.test(key));
-    if (!isSensitive) {
+    if (SAFE_ENV_KEYS.has(key) || SAFE_ENV_PREFIXES.some((prefix) => key.startsWith(prefix))) {
       sanitized[key] = value;
     }
   }
 
-  // Preserve critical execution paths and system environments
+  // Ensure PATH is preserved consistently across platforms
   const pathVar = rawEnv.PATH || rawEnv.Path || rawEnv.path;
   if (pathVar && !sanitized.PATH && !sanitized.Path) {
     if (process.platform === 'win32') sanitized.Path = pathVar;
     else sanitized.PATH = pathVar;
   }
-  if (rawEnv.HOME && !sanitized.HOME) sanitized.HOME = rawEnv.HOME;
-  if (rawEnv.USERPROFILE && !sanitized.USERPROFILE) sanitized.USERPROFILE = rawEnv.USERPROFILE;
-  if (rawEnv.SHELL && !sanitized.SHELL) sanitized.SHELL = rawEnv.SHELL;
-  if (rawEnv.SystemRoot && !sanitized.SystemRoot) sanitized.SystemRoot = rawEnv.SystemRoot;
-  if (rawEnv.SystemDrive && !sanitized.SystemDrive) sanitized.SystemDrive = rawEnv.SystemDrive;
-  if (rawEnv.COMSPEC && !sanitized.COMSPEC) sanitized.COMSPEC = rawEnv.COMSPEC;
-  if (rawEnv.ComSpec && !sanitized.ComSpec) sanitized.ComSpec = rawEnv.ComSpec;
-  if (rawEnv.PATHEXT && !sanitized.PATHEXT) sanitized.PATHEXT = rawEnv.PATHEXT;
 
   return sanitized;
 }

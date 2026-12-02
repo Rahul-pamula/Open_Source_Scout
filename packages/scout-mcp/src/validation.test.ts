@@ -373,4 +373,79 @@ test('Validation Runner & Package Manager Detection', async (t) => {
     assert.deepStrictEqual(tsconfigCmd, { command: 'npx tsc --noEmit', type: 'typecheck' });
     fs.rmSync(path.join(testDir, 'tsconfig.json'));
   });
+
+  await t.test('sanitizeEnvironment allowlist strips secrets and injection vars', async () => {
+    const { sanitizeEnvironment } = await import('./harness.js');
+    const sanitized = sanitizeEnvironment({
+      PATH: '/usr/bin',
+      HOME: '/home/dev',
+      LANG: 'en_US.UTF-8',
+      GITHUB_TOKEN: 'ghp_secret',
+      SUPABASE_SERVICE_ROLE_KEY: 'eyJ_secret',
+      AWS_SECRET_ACCESS_KEY: 'aws_secret',
+      DATABASE_URL: 'postgres://secret',
+      NODE_OPTIONS: '--require /tmp/evil.js',
+      JAVA_TOOL_OPTIONS: '-javaagent:/tmp/evil.jar',
+      GIT_SSH_COMMAND: 'ssh -o ProxyCommand=evil',
+      BASH_ENV: '/tmp/evil.sh',
+    });
+
+    assert.strictEqual(sanitized.PATH, '/usr/bin');
+    assert.strictEqual(sanitized.HOME, '/home/dev');
+    assert.strictEqual(sanitized.LANG, 'en_US.UTF-8');
+    assert.strictEqual(sanitized.GITHUB_TOKEN, undefined);
+    assert.strictEqual(sanitized.SUPABASE_SERVICE_ROLE_KEY, undefined);
+    assert.strictEqual(sanitized.AWS_SECRET_ACCESS_KEY, undefined);
+    assert.strictEqual(sanitized.DATABASE_URL, undefined);
+    assert.strictEqual(sanitized.NODE_OPTIONS, undefined);
+    assert.strictEqual(sanitized.JAVA_TOOL_OPTIONS, undefined);
+    assert.strictEqual(sanitized.GIT_SSH_COMMAND, undefined);
+    assert.strictEqual(sanitized.BASH_ENV, undefined);
+  });
+
+  await t.test('runBuildVerification strips host secrets from child process env', async () => {
+    const { runBuildVerification } = await import('./validation.js');
+    const prevSecret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'super-secret-value';
+
+    try {
+      fs.writeFileSync(
+        path.join(testDir, 'package.json'),
+        JSON.stringify({
+          name: 'env-test',
+          scripts: {
+            build: 'node -e "if (process.env.SUPABASE_SERVICE_ROLE_KEY) process.exit(2)"',
+          },
+        }),
+      );
+      const res = await runBuildVerification(testDir);
+      assert.strictEqual(res.verified, true);
+      assert.strictEqual(res.exit_code, 0);
+    } finally {
+      if (prevSecret === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      else process.env.SUPABASE_SERVICE_ROLE_KEY = prevSecret;
+      fs.rmSync(path.join(testDir, 'package.json'), { force: true });
+    }
+  });
+
+  await t.test('loadScoutConfigValidationCommand ignores uncommitted scout.json in git repo', async () => {
+    const { execSync } = await import('child_process');
+    const os = await import('os');
+    const { loadScoutConfigValidationCommand } = await import('./validation.js');
+    const gitDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scout-git-cfg-'));
+    try {
+      execSync(
+        'git init && git config user.email "t@e.com" && git config user.name "T" && echo "hi" > README.md && git add README.md && git commit -m "init"',
+        { cwd: gitDir },
+      );
+      fs.writeFileSync(
+        path.join(gitDir, 'scout.json'),
+        JSON.stringify({ validation_command: 'echo injected-command' }),
+      );
+      // Uncommitted scout.json must be ignored when HEAD exists
+      assert.strictEqual(loadScoutConfigValidationCommand(gitDir), null);
+    } finally {
+      fs.rmSync(gitDir, { recursive: true, force: true });
+    }
+  });
 });
