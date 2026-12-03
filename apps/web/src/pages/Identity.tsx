@@ -153,24 +153,22 @@ export function Identity() {
 
   return (
     <div className="max-w-4xl mx-auto pb-12">
-      <div className="mb-8 border-b border-zinc-200 pb-4">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 mb-2">
-          Profile &amp; Settings
-        </h1>
-        <p className="text-zinc-500 font-mono text-sm">
-          Manage your Scout identity, preferences, and connections.
+      <div className="mb-4 border-b border-zinc-200 pb-3">
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Profile &amp; Settings</h1>
+        <p className="text-zinc-500 font-mono text-xs mt-0.5">
+          Manage your Scout profile, engagement strategy, and connections.
         </p>
       </div>
 
       <div className="flex flex-col gap-8">
-        {/* Profile Section */}
+        {/* Profile Section (Fits cleanly in 1 screen) */}
         <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-900 font-mono">
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-900 font-mono">
               Profile
             </h2>
             <div
-              className={`px-2.5 py-1 text-xs font-mono font-bold uppercase tracking-wide border-2 flex items-center gap-1.5 shadow-[2px_2px_0px_rgba(0,0,0,0.1)] ${
+              className={`px-2 py-0.5 text-[11px] font-mono font-bold uppercase tracking-wide border flex items-center gap-1.5 ${
                 experienceLevel === 'Senior'
                   ? 'bg-purple-50 text-purple-800 border-purple-400'
                   : experienceLevel === 'Intermediate'
@@ -178,71 +176,76 @@ export function Identity() {
                     : 'bg-emerald-50 text-emerald-800 border-emerald-400'
               }`}
             >
-              <Award className="w-3.5 h-3.5" />
+              <Award className="w-3 h-3" />
               <span>{experienceLevel} Tier</span>
             </div>
           </div>
-          <div className="bg-white border-2 border-zinc-200 p-6 shadow-sm">
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-sm font-bold text-zinc-900">GitHub Handle</label>
-                  <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5">
-                    Verified via GitHub OAuth
-                  </span>
+          <div className="bg-white border-2 border-zinc-200 p-4 shadow-sm">
+            <div className="flex flex-col gap-3.5">
+              {/* Row 1: Verified Handle + Developer Bio side-by-side */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-zinc-900">GitHub Handle</label>
+                    <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5">
+                      Verified OAuth
+                    </span>
+                  </div>
+                  <div className="flex items-center">
+                    <span className="bg-zinc-100 border-2 border-r-0 border-zinc-200 px-2.5 py-1.5 text-zinc-500 font-mono text-xs">
+                      @
+                    </span>
+                    <input
+                      type="text"
+                      readOnly
+                      className="flex-1 border-2 border-zinc-200 bg-zinc-50 text-zinc-700 px-2.5 py-1.5 font-mono text-xs outline-none cursor-not-allowed"
+                      value={oauthHandle || githubHandle}
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <span className="bg-zinc-100 border-2 border-r-0 border-zinc-200 p-2 text-zinc-500 font-mono text-sm">
-                    @
-                  </span>
-                  <input
-                    type="text"
-                    readOnly
-                    className="flex-1 border-2 border-zinc-200 bg-zinc-50 text-zinc-700 p-2 font-mono text-sm outline-none cursor-not-allowed"
-                    value={oauthHandle || githubHandle}
+
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs font-bold text-zinc-900">Developer Bio</label>
+                  <textarea
+                    rows={1}
+                    className="w-full border-2 border-zinc-200 px-2.5 py-1.5 min-h-[38px] max-h-[84px] font-mono text-xs focus:border-zinc-900 focus:ring-0 outline-none transition-colors resize-y"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2">
-                <label className="text-sm font-bold text-zinc-900">Developer Bio</label>
-                <textarea
-                  className="w-full border-2 border-zinc-200 p-3 min-h-[100px] font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors resize-y"
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-2">
+              {/* Row 2: Experience Level */}
+              <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-bold text-zinc-900 flex items-center gap-1.5">
-                    <Award className="w-4 h-4 text-zinc-700" />
+                  <label className="text-xs font-bold text-zinc-900 flex items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-zinc-700" />
                     Experience Level
                   </label>
                   <span
-                    className="text-xs font-mono text-zinc-400 flex items-center gap-1 cursor-help hover:text-zinc-600 transition-colors"
-                    title="Calibrates discovery search: Beginners receive good-first-issues, Intermediates receive features, and Seniors receive core architecture tasks."
+                    className="text-[11px] font-mono text-zinc-400 flex items-center gap-1 cursor-help hover:text-zinc-600 transition-colors"
+                    title="Calibrates discovery search: Beginners receive good-first-issues, Intermediates receive help-wanted/feature/bug issues, and Seniors receive unrestricted core issues."
                   >
-                    <HelpCircle className="w-3.5 h-3.5" />
+                    <HelpCircle className="w-3 h-3" />
                     <span>How Scout uses this</span>
                   </span>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                   {[
                     {
                       id: 'Beginner' as const,
                       label: 'Beginner',
-                      desc: 'Good first issues, documentation, and small bug fixes.',
+                      desc: 'Good first issues & documentation.',
                     },
                     {
                       id: 'Intermediate' as const,
                       label: 'Intermediate',
-                      desc: 'Feature requests, bug investigations, and help-wanted issues.',
+                      desc: 'Help-wanted, features & bug fixes.',
                     },
                     {
                       id: 'Senior' as const,
                       label: 'Senior',
-                      desc: 'Complex architecture, core systems, and performance tuning.',
+                      desc: 'Core architecture & performance.',
                     },
                   ].map((lvl) => {
                     const active = experienceLevel === lvl.id;
@@ -251,15 +254,15 @@ export function Identity() {
                         key={lvl.id}
                         type="button"
                         onClick={() => setExperienceLevel(lvl.id)}
-                        className={`text-left p-4 border-2 transition-all font-mono ${
+                        className={`text-left px-3 py-2 border-2 transition-all font-mono ${
                           active
-                            ? 'bg-zinc-900 text-white border-zinc-900 shadow-[4px_4px_0px_#18181b]'
+                            ? 'bg-zinc-900 text-white border-zinc-900 shadow-[3px_3px_0px_#18181b]'
                             : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-900'
                         }`}
                       >
-                        <div className="font-bold text-sm mb-1">{lvl.label}</div>
+                        <div className="font-bold text-xs">{lvl.label}</div>
                         <div
-                          className={`text-xs leading-relaxed ${active ? 'text-zinc-300' : 'text-zinc-500'}`}
+                          className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-zinc-300' : 'text-zinc-500'}`}
                         >
                           {lvl.desc}
                         </div>
@@ -269,16 +272,17 @@ export function Identity() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-4">
+              {/* Row 3: Skills & Technologies */}
+              <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-bold text-zinc-900">
-                    Skills & Technologies ({selectedSkills.length})
+                  <label className="text-xs font-bold text-zinc-900">
+                    Skills &amp; Technologies ({selectedSkills.length})
                   </label>
                   {selectedSkills.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setSelectedSkills([])}
-                      className="text-xs font-mono text-zinc-500 hover:text-rose-600 transition-colors"
+                      className="text-[11px] font-mono text-zinc-500 hover:text-rose-600 transition-colors"
                     >
                       Clear all
                     </button>
@@ -287,13 +291,13 @@ export function Identity() {
 
                 {/* Selected Skills Summary */}
                 {selectedSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-2 p-3 bg-zinc-50 border-2 border-zinc-200">
+                  <div className="flex flex-wrap gap-1.5 p-2 bg-zinc-50 border border-zinc-200">
                     {selectedSkills.map((skill) => (
                       <button
                         key={skill}
                         type="button"
                         onClick={() => toggleSkill(skill)}
-                        className="px-2.5 py-1 font-mono text-xs border-2 bg-zinc-900 text-white border-zinc-900 flex items-center gap-1.5 hover:bg-rose-700 hover:border-rose-700 transition-colors"
+                        className="px-2 py-0.5 font-mono text-[11px] border bg-zinc-900 text-white border-zinc-900 flex items-center gap-1 hover:bg-rose-700 hover:border-rose-700 transition-colors"
                         title="Click to remove"
                       >
                         <span>{skill}</span>
@@ -302,184 +306,187 @@ export function Identity() {
                     ))}
                   </div>
                 ) : (
-                  <div className="p-3 bg-zinc-50 border-2 border-dashed border-zinc-200 text-xs font-mono text-zinc-400 text-center">
-                    No skills selected yet. Click from the categories below or add custom skills.
+                  <div className="p-2 bg-zinc-50 border border-dashed border-zinc-200 text-[11px] font-mono text-zinc-400 text-center">
+                    Click skills below or add a custom skill.
                   </div>
                 )}
 
-                {/* Categorized presets */}
-                <div className="flex flex-col gap-3">
+                {/* Categorized presets (compact rows) */}
+                <div className="flex flex-col gap-1.5">
                   {Object.entries(SKILL_CATEGORIES).map(([category, skills]) => (
-                    <div key={category} className="flex flex-col gap-1.5">
-                      <div className="text-xs font-bold font-mono uppercase tracking-wider text-zinc-500">
+                    <div key={category} className="flex flex-wrap items-center gap-1">
+                      <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-zinc-400 w-24 shrink-0">
                         {category}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {skills.map((skill) => {
-                          const isSelected = selectedSkills.some(
-                            (s) => s.toLowerCase() === skill.toLowerCase(),
-                          );
-                          return (
-                            <button
-                              key={skill}
-                              type="button"
-                              onClick={() => toggleSkill(skill)}
-                              className={`px-2.5 py-1 font-mono text-xs border transition-colors ${
-                                isSelected
-                                  ? 'bg-zinc-900 text-white border-zinc-900'
-                                  : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-900 hover:text-zinc-900'
-                              }`}
-                            >
-                              {skill}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      </span>
+                      {skills.map((skill) => {
+                        const isSelected = selectedSkills.some(
+                          (s) => s.toLowerCase() === skill.toLowerCase(),
+                        );
+                        return (
+                          <button
+                            key={skill}
+                            type="button"
+                            onClick={() => toggleSkill(skill)}
+                            className={`px-2 py-0.5 font-mono text-[11px] border transition-colors ${
+                              isSelected
+                                ? 'bg-zinc-900 text-white border-zinc-900'
+                                : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-900 hover:text-zinc-900'
+                            }`}
+                          >
+                            {skill}
+                          </button>
+                        );
+                      })}
                     </div>
                   ))}
                 </div>
 
-                {/* Custom skill adder */}
-                <form onSubmit={handleAddCustom} className="flex gap-2 items-center mt-1">
-                  <input
-                    type="text"
-                    className="flex-1 border-2 border-zinc-200 p-2 font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors max-w-xs"
-                    placeholder="Add custom skill or tool..."
-                    value={customSkill}
-                    onChange={(e) => setCustomSkill(e.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    disabled={!customSkill.trim()}
-                    className="bg-zinc-100 text-zinc-900 font-bold px-4 py-2 border-2 border-zinc-200 hover:border-zinc-900 hover:bg-white disabled:opacity-50 transition-colors font-mono text-sm uppercase tracking-wide"
-                  >
-                    Add Skill
-                  </button>
-                </form>
-              </div>
-
-              {/* Discovery Preferences */}
-              <div className="flex flex-col gap-3 pt-4 border-t-2 border-zinc-100">
-                <label className="text-sm font-bold text-zinc-900">
-                  Discovery &amp; Repo Preferences
-                </label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {[
-                    {
-                      id: 'balanced' as const,
-                      label: 'Active Repos (100+ ★)',
-                      desc: 'Goldilocks 100–15k ★ repos pushed recently for high PR merge rate.',
-                      stars: 100,
-                    },
-                    {
-                      id: 'global' as const,
-                      label: 'Global & Popular (500+ ★)',
-                      desc: 'High-star projects and top organizations.',
-                      stars: 500,
-                    },
-                    {
-                      id: 'all' as const,
-                      label: 'Broad Fresh Search',
-                      desc: 'All active open issues matching your languages.',
-                      stars: 0,
-                    },
-                  ].map((mode) => (
+                {/* Custom skill adder + Save Profile in same bottom row */}
+                <div className="pt-2.5 mt-1 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <form onSubmit={handleAddCustom} className="flex gap-1.5 items-center">
+                    <input
+                      type="text"
+                      className="border-2 border-zinc-200 px-2.5 py-1 font-mono text-xs focus:border-zinc-900 focus:ring-0 outline-none transition-colors w-48 sm:w-56"
+                      placeholder="Add custom skill..."
+                      value={customSkill}
+                      onChange={(e) => setCustomSkill(e.target.value)}
+                    />
                     <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => {
-                        setDiscoveryFocus(mode.id);
-                        setMinStars(mode.stars);
-                      }}
-                      className={`p-3 border-2 text-left transition-all ${
-                        discoveryFocus === mode.id
-                          ? 'border-zinc-900 bg-zinc-900 text-white'
-                          : 'border-zinc-200 hover:border-zinc-400 text-zinc-900'
-                      }`}
+                      type="submit"
+                      disabled={!customSkill.trim()}
+                      className="bg-zinc-100 text-zinc-900 font-bold px-3 py-1 border-2 border-zinc-200 hover:border-zinc-900 hover:bg-white disabled:opacity-50 transition-colors font-mono text-xs"
                     >
-                      <div className="font-mono text-xs font-bold">{mode.label}</div>
-                      <div
-                        className={`text-xs font-mono mt-1 ${discoveryFocus === mode.id ? 'text-zinc-300' : 'text-zinc-500'}`}
-                      >
-                        {mode.desc}
-                      </div>
+                      + Add
                     </button>
-                  ))}
-                </div>
+                  </form>
 
-                {discoveryFocus === 'global' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
-                    <div>
-                      <label className="block text-xs font-mono font-bold text-zinc-700 mb-1">
-                        Minimum Stars
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step={100}
-                        value={minStars}
-                        onChange={(e) => setMinStars(Math.max(0, Number(e.target.value) || 0))}
-                        className="w-full border-2 border-zinc-200 p-2 font-mono text-xs focus:border-zinc-900 outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-mono font-bold text-zinc-700 mb-1">
-                        Target GitHub Orgs (comma-separated, optional)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="canonical, fastapi, pydantic"
-                        value={customOrgsText}
-                        onChange={(e) => setCustomOrgsText(e.target.value)}
-                        className="w-full border-2 border-zinc-200 p-2 font-mono text-xs focus:border-zinc-900 outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-6 mt-2 border-t-2 border-zinc-100 flex flex-col gap-3">
-                {saveSuccess && (
-                  <div className="p-3 bg-emerald-50 border-2 border-emerald-500 text-emerald-800 font-mono text-xs flex items-center gap-2 shadow-[2px_2px_0px_#059669]">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                    <span>Profile settings and experience level updated successfully.</span>
-                  </div>
-                )}
-                {errorMessage && (
-                  <div className="p-3 bg-rose-50 border-2 border-rose-500 text-rose-800 font-mono text-xs flex items-center gap-2 shadow-[2px_2px_0px_#e11d48]">
-                    <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                    <span>{errorMessage}</span>
-                  </div>
-                )}
-                <div>
                   <button
                     onClick={handleSave}
                     disabled={isSaving || saveSuccess}
-                    className={`px-6 py-2.5 font-bold flex items-center transition-all border-2 ${
+                    className={`px-5 py-1.5 text-sm font-bold flex items-center justify-center transition-all border-2 ${
                       saveSuccess
-                        ? 'bg-emerald-500 text-white border-emerald-500 shadow-[4px_4px_0px_#064e3b]'
-                        : 'bg-zinc-900 text-white border-zinc-900 shadow-[4px_4px_0px_#18181b] hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#18181b] active:translate-x-1 active:translate-y-1 active:shadow-none'
+                        ? 'bg-emerald-500 text-white border-emerald-500 shadow-[3px_3px_0px_#064e3b]'
+                        : 'bg-zinc-900 text-white border-zinc-900 shadow-[3px_3px_0px_#18181b] hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#18181b] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none'
                     } disabled:opacity-50`}
                   >
-                    {isSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : null}
                     {saveSuccess ? 'Saved' : 'Save Profile'}
-                    {!isSaving && !saveSuccess && <ArrowRight className="w-4 h-4 ml-2" />}
+                    {!isSaving && !saveSuccess && <ArrowRight className="w-3.5 h-3.5 ml-1.5" />}
                   </button>
                 </div>
+
+                {saveSuccess && (
+                  <div className="p-2 bg-emerald-50 border border-emerald-500 text-emerald-800 font-mono text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                    <span>Profile and engagement strategy saved successfully.</span>
+                  </div>
+                )}
+                {errorMessage && (
+                  <div className="p-2 bg-rose-50 border border-rose-500 text-rose-800 font-mono text-xs flex items-center gap-2">
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 flex-shrink-0" />
+                    <span>{errorMessage}</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </section>
 
-        {/* Engagement Strategy Section */}
+        {/* Engagement Strategy Section (Below fold on scroll) */}
         <section>
           <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-900 mb-4 font-mono">
             Engagement Strategy
           </h2>
           <div className="bg-white border-2 border-zinc-200 p-6 shadow-sm flex flex-col gap-6">
-            <p className="text-zinc-600 font-mono text-sm leading-relaxed mb-2">
-              Configure the comment Scout will post on GitHub when claiming an issue.
-            </p>
+            {/* Repo & Discovery Strategy */}
+            <div className="flex flex-col gap-3">
+              <div>
+                <h3 className="font-bold text-sm text-zinc-900">Repo Search Preference</h3>
+                <p className="text-zinc-500 font-mono text-xs mt-0.5">
+                  Choose what type of repositories Scout searches when scanning GitHub for issues.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {[
+                  {
+                    id: 'balanced' as const,
+                    label: 'Active Repos (100+ ★)',
+                    desc: 'Well-maintained everyday repos where maintainers review PRs quickly.',
+                    stars: 100,
+                  },
+                  {
+                    id: 'global' as const,
+                    label: 'Popular & Top Orgs (500+ ★)',
+                    desc: 'High-star projects and major organizations for strong resume signal.',
+                    stars: 500,
+                  },
+                  {
+                    id: 'all' as const,
+                    label: 'All Fresh Issues',
+                    desc: 'Search every open, unassigned issue across GitHub matching your languages.',
+                    stars: 0,
+                  },
+                ].map((mode) => (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => {
+                      setDiscoveryFocus(mode.id);
+                      setMinStars(mode.stars);
+                    }}
+                    className={`p-3 border-2 text-left transition-all ${
+                      discoveryFocus === mode.id
+                        ? 'border-zinc-900 bg-zinc-900 text-white shadow-[3px_3px_0px_#18181b]'
+                        : 'border-zinc-200 hover:border-zinc-400 text-zinc-900'
+                    }`}
+                  >
+                    <div className="font-mono text-xs font-bold">{mode.label}</div>
+                    <div
+                      className={`text-xs font-mono mt-1 leading-relaxed ${discoveryFocus === mode.id ? 'text-zinc-300' : 'text-zinc-500'}`}
+                    >
+                      {mode.desc}
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {discoveryFocus === 'global' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-zinc-700 mb-1">
+                      Minimum Stars
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={100}
+                      value={minStars}
+                      onChange={(e) => setMinStars(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full border-2 border-zinc-200 p-2 font-mono text-xs focus:border-zinc-900 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono font-bold text-zinc-700 mb-1">
+                      Target GitHub Orgs (comma-separated, optional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="canonical, fastapi, pydantic"
+                      value={customOrgsText}
+                      onChange={(e) => setCustomOrgsText(e.target.value)}
+                      className="w-full border-2 border-zinc-200 p-2 font-mono text-xs focus:border-zinc-900 outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t-2 border-zinc-100 pt-5">
+              <h3 className="font-bold text-sm text-zinc-900 mb-1">Issue Claim Comment</h3>
+              <p className="text-zinc-600 font-mono text-xs leading-relaxed mb-4">
+                Configure the comment Scout will post on GitHub when claiming an issue.
+              </p>
+            </div>
 
             <div className="flex flex-col gap-4">
               <label className="flex items-start gap-3 cursor-pointer group">
