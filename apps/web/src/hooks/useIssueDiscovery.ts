@@ -104,7 +104,7 @@ export function useIssueDiscovery({
           fallbackRepoQuery: fallbackRepoQuery !== repoQuery ? fallbackRepoQuery : null,
           issueFilters,
           minStars: prefs.focusMode === 'all' ? 0 : prefs.minStars,
-          limit: 50,
+          limit: 25,
         },
       });
 
@@ -223,7 +223,10 @@ export function useIssueDiscovery({
         }
       }
 
-      const newIssues = [...diverseIssues, ...overflowIssues].slice(0, 10);
+      const newIssues =
+        diverseIssues.length >= 4
+          ? diverseIssues.slice(0, 10)
+          : [...diverseIssues, ...overflowIssues].slice(0, 6);
 
       if (newIssues.length === 0) {
         setDiscoveryStatus(null);
