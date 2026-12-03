@@ -97,9 +97,11 @@ npx open-source-scout setup
 
 Then click **BYOB Setup** on the landing page to connect your Supabase URL and anon key.
 
-### Option C: Local MCP Server (IDE Integration)
+---
 
-Add this to your Cursor / Claude Desktop / Windsurf MCP config:
+## Optional Feature: Local MCP Server (IDE Integration)
+
+Want your AI coding assistant (**Cursor, Claude Desktop, Cline, or Windsurf**) to work on claimed issues inside isolated local `git worktrees`? Add Scout MCP to your IDE's MCP config:
 
 ```json
 {
