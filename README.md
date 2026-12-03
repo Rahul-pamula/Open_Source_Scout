@@ -1,101 +1,105 @@
-# 🚀 Open Source Scout — The 10x Developer OS for the AI Era
+# Open Source Scout
 
-[![Frontend](https://img.shields.io/badge/Frontend-React_19_%2B_Vite_8-20232A?style=flat&logo=react&logoColor=61DAFB)](https://react.dev)
+**Find uncontested open-source issues, match them to your stack, and track your PRs from claim to merge.**
+
+[![Frontend](https://img.shields.io/badge/Frontend-React_19_%2B_Vite_8-18181B?style=flat&logo=react&logoColor=61DAFB)](https://react.dev)
 [![Backend](<https://img.shields.io/badge/Backend-Supabase_(PostgreSQL)-10B981?style=flat&logo=supabase&logoColor=white>)](https://supabase.com)
+[![Edge Runtime](https://img.shields.io/badge/Edge_Runtime-Deno_v2-18181B?style=flat&logo=deno&logoColor=white)](https://deno.land)
 [![Local MCP](https://img.shields.io/badge/Local_MCP-Scout_MCP_v2.2.0-8B5CF6?style=flat&logo=anthropic&logoColor=white)](https://modelcontextprotocol.io)
-[![Edge Runtime](https://img.shields.io/badge/Edge_Runtime-Deno_v2-20232A?style=flat&logo=deno&logoColor=white)](https://deno.land)
-[![Security](https://img.shields.io/badge/Security-AES--256--GCM_Client_Vault-059669?style=flat&logo=shield&logoColor=white)](https://github.com/Rahul-pamula/Open_Source_Scout)
 [![Styling](https://img.shields.io/badge/Styling-Tailwind_CSS_v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Language](https://img.shields.io/badge/Language-TypeScript_5.8-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
-> **Scout is the 10x Developer OS for the AI era.** Use the **v1 Cloud Dashboard** to manage your GitHub contributions, and the **v2 Local MCP** to safely orchestrate AI agents directly in your IDE.
+![Open Source Scout Preview](./docs/preview.png)
 
-![Scout Preview](./docs/preview.png)
-
-## Try it Now — No Installation Required
-
-The Scout v1 Cloud Dashboard is publicly hosted and ready to use:
-
-🔗 **[https://rahul-pamula.github.io/Open_Source_Scout/](https://rahul-pamula.github.io/Open_Source_Scout/)**
-
-Just bring your own Supabase backend and GitHub token. Setup takes about 5 minutes.
-
-> 🚀 **New in v2.2.0:** Scout MCP Server 128-PR Enterprise Overhaul! Complete with Git worktree concurrency, universal multi-language test validation, TF-IDF dynamic skills, real-time MCP resources, and cross-platform CLI diagnostics. Read the [v2.2.0 Release Notes](./docs/RELEASE_NOTES_v2.2.0.md), [MCP Architectural Specification](./docs/mcp/SPECIFICATION.md), and [Client Setup Guide (Cursor, Claude, Cline, Windsurf)](./packages/scout-mcp/docs/CLIENT_SETUP_GUIDE.md).
+🔗 **Live App:** [rahul-pamula.github.io/Open_Source_Scout](https://rahul-pamula.github.io/Open_Source_Scout/)  
+🧪 **Dev Preview:** [rahul-pamula.github.io/Open_Source_Scout/dev/](https://rahul-pamula.github.io/Open_Source_Scout/dev/)
 
 ---
 
-## The Dual-Engine Architecture
+## Why This Exists
 
-Scout is built for modern developers who use AI. It consists of two completely independent engines:
+Finding a good open-source issue on GitHub is noisy:
 
-### ☁️ Part 1: The v1 Cloud Dashboard (For Humans)
+- Most issues in popular repos already have someone working on them in the comments (`"I'd like to work on this"`), even if no one is officially assigned.
+- Raw GitHub search floods you with stale issues, `wontfix` threads, or 1-star test repos.
+- Once you start contributing across 4–5 repos, tracking which issues you claimed, what's in PR review, and what you learned for interviews gets messy fast.
 
-A Bring-Your-Own-Backend (BYOB) platform that connects to your personal Supabase instance.
-
-- **Issue Scanner:** Discovers open-source issues on GitHub that match your developer profile.
-- **AI Evaluator:** Evaluates each issue with AI to tell you the difficulty and skill match.
-- **Mission Control Pipeline:** Tracks your contributions through a visual Kanban pipeline (Discovered -> Claimed -> Assigned -> Review -> Merged).
-- **Interview Prep Memory:** Directly attach and manage your personal Google Docs technical notes for every merged contribution, ensuring zero human context decay before technical interviews.
-
-### 🤖 Part 2: The v2 Local MCP Engine (For AI Agents)
-
-A production-grade, 100% offline local execution harness that connects your AI assistant (Cursor, Claude Desktop, Cline, Windsurf) via the Model Context Protocol (MCP):
-
-- **Git Worktree Isolation:** Isolates all AI code execution inside hidden `git worktrees` on dedicated branches so your main branch is never corrupted.
-- **Sandboxed Execution Harness:** Subprocess tracking via `tree-kill`, configurable timeouts, path traversal defense, and sensitive token redaction.
-- **Universal Multi-Language Validation:** Auto-detects and runs test suites across Node (npm, pnpm, yarn, bun), Deno, Python, Rust, Go, Java/Kotlin, .NET, and Make.
-- **Dynamic TF-IDF Skills Discovery:** Auto-discovers and injects workspace context and style rules into agent prompts based on task descriptions.
-- **Real-Time MCP Resources & Telemetry:** Exposes live diffs, status updates, timeline events, progress notifications, and hardware telemetry profiling (`peak_rss_bytes`).
-- **Comprehensive CLI Tooling:** Includes `scout-mcp doctor` diagnostics and instant integration with Cursor, Claude, Cline, and Windsurf.
+**Open Source Scout** solves that workflow end-to-end — sign in with GitHub in one click (Scout Cloud) or connect your own Supabase instance (BYOB).
 
 ---
 
-## ⚡ How Scout Handles Scale: The 4-Stage Funnel Architecture
+## Core Capabilities
 
-GitHub hosts tens of millions of issues, enforces strict Search API limits (30 requests/min), and contains significant noise.
+### 1. Language-First GraphQL Discovery
 
-> _"Instead of naively crawling millions of GitHub issues, our system uses a funnel architecture with Push-Down Filtering. We push query constraints directly to GitHub's search index to cut millions down to hundreds, pass those through a zero-latency deterministic edge filter, deduplicate against our local pipeline state, and only run expensive AI evaluations on claimed candidates."_
+Instead of firing heavy multi-page REST crawls that hit rate limits, Scout runs a **single-call GitHub GraphQL** repo-first search tailored to your profile:
+
+- **Experience Level Tiers:**
+  - **Beginner:** `good first issue`, `documentation`, small bug fixes
+  - **Intermediate:** `help wanted`, `enhancement`, `bug`
+  - **Senior:** Unrestricted issues across active repos (architecture, performance, RFCs)
+- **Repo Search Preferences:**
+  - **Active Repos (`100+ ★`):** Maintained projects pushed recently where PRs actually get reviewed
+  - **Global & Popular (`500+ ★`):** Higher-star projects and top orgs for strong portfolio signal
+  - **Broad Fresh Search:** Open, unassigned issues across GitHub matching your languages
+- **Smart Guardrails:** Orders by `CREATED_AT` (preferring freshly opened issues), filters out assigned/stale/spam issues, and caps results at **max 2 issues per repository** so one noisy repo never dominates your feed.
+
+### 2. 100-Point Relevance & Contestation Scoring
+
+Every discovered issue is scored client-side against your **languages, domains, and custom skills**, and checked for **contestation** (`Fresh 0 comments` vs `Discussion` vs `Contested / Claimed`) before you spend time reading the codebase.
+
+### 3. Mission Control Kanban Pipeline
+
+Track every opportunity through a clean lifecycle:
+`Discovery` → `Claimed` → `Assigned` → `Review` → `Merged` → `Dropped`
+
+Attach your own Google Docs / technical notes directly to merged PRs so your architecture decisions and trade-offs stay ready for engineering interviews.
+
+### 4. Optional Local MCP Harness (`scout-mcp`)
+
+For developers using **Cursor, Claude Desktop, Cline, or Windsurf**, `scout-mcp` runs locally over the Model Context Protocol:
+
+- Provisions isolated `git worktrees` on dedicated branches so your main working tree stays clean
+- Runs multi-language test suites (Node, Deno, Python, Rust, Go, Java/Kotlin, .NET)
+- Enforces strict path boundaries and secret redaction
+
+---
+
+## Architecture Overview
 
 ```mermaid
-flowchart TD
-    A["GitHub Universe (100M+ Issues)"] -->|1. Push-Down Query Filtering| B["~50 Fresh Candidates"]
-    B -->|2. Deterministic Edge Filter| C["Eligible Unassigned Issues"]
-    C -->|3. Local Pipeline Deduplication| D["10 High-Signal Scouted Issues"]
-    D -->|4. Lazy On-Demand Evaluation| E["Autonomous AI Execution (Scout MCP)"]
+flowchart LR
+    U["Developer Profile (Languages, Tier, Repo Pref)"] --> G["Single-Call GitHub GraphQL"]
+    G --> F["Edge Filter (Unassigned, Fresh, <=2/Repo)"]
+    F --> S["100-Pt Relevance & Contestation Scorer"]
+    S --> M["Mission Control Kanban (Supabase + RLS)"]
+    M -. "Optional Local Execution" .-> MCP["Scout MCP (Isolated Git Worktrees)"]
 ```
-
-### How the Funnel Works:
-
-1. **Push-Down Filtering (Upstream Index Querying)**
-   Rather than downloading huge feeds, Scout constructs scoped search queries (e.g., `is:open is:issue label:"good first issue" language:typescript sort:updated-desc`) directly against GitHub's search engine. GitHub's inverted indexes do the heavy lifting, instantly narrowing down 100M+ issues to a compact pool of ~50 candidates.
-2. **Deterministic Edge Filtering (Zero-Latency Rule Engine)**
-   The candidate batch passes through our Deno Edge Function's `FilterEngine`, instantly discarding low-signal issues without calling an LLM:
-   - Rejects issues that already have assignees (`isAssigned`).
-   - Drops blacklisted tags (`wontfix`, `duplicate`, `invalid`, `spam`, `stale`, `question`).
-   - Rejects low-effort submissions (bodies `< 20` characters).
-3. **State Deduplication (O(1) Pipeline Filtering)**
-   Candidates are cross-referenced with your Supabase pipeline via an `O(1)` Set lookup. Issues already claimed, assigned, merged, or dropped are filtered out so you only see fresh opportunities.
-4. **Lazy AI Evaluation (Token Cost Optimization)**
-   Expensive LLM reasoning and MCP agent orchestration are never run across raw discovery feeds—they are triggered lazily, only when an issue is claimed for autonomous execution.
 
 ---
 
-## 🚀 Getting Started
+## Quick Start
 
-### Setting up the v1 Cloud Dashboard
+### Option A: Cloud Dashboard (Recommended)
 
-Since Scout v1 is a BYOB architecture, you host the backend yourself on Supabase (free tier is perfect).
+1. Open **[Open Source Scout](https://rahul-pamula.github.io/Open_Source_Scout/)**.
+2. Click **Sign in with GitHub**.
+3. Pick your **Experience Level**, **Languages / Domains** (plus any custom skills), and **Repo Search Preference** in Profile & Settings.
+4. Click **Scan Now** in Mission Control.
+
+### Option B: Self-Hosted / BYOB Backend
+
+Host your own Supabase project (free tier works):
 
 ```bash
-# Run the interactive setup CLI
 npx open-source-scout setup
 ```
 
-The CLI will automatically apply PostgreSQL migrations and deploy the Deno Edge Functions to your Supabase project. Then, just visit the [hosted dashboard](https://rahul-pamula.github.io/Open_Source_Scout/) and log in with your keys.
+Then click **BYOB Setup** on the landing page to connect your Supabase URL and anon key.
 
-### Setting up the v2 Local MCP Engine
+### Option C: Local MCP Server (IDE Integration)
 
-Add this JSON snippet to your AI assistant's MCP configuration file (Cursor, Cline, Claude Desktop):
+Add this to your Cursor / Claude Desktop / Windsurf MCP config:
 
 ```json
 {
@@ -108,27 +112,29 @@ Add this JSON snippet to your AI assistant's MCP configuration file (Cursor, Cli
 }
 ```
 
----
-
-## 📚 Documentation
-
-| Document                                                            | Description                                                  |
-| :------------------------------------------------------------------ | :----------------------------------------------------------- |
-| [Engineering Roadmap](./docs/ROADMAP_TODO.md)                       | Step-by-step improvement roadmap (Phase 0–8) & completed PRs |
-| [System Architecture](./docs/ARCHITECTURE.md)                       | Dual-engine architecture (Cloud/BYOB Web + Local Scout MCP)  |
-| [Database Schema](./docs/DB_SCHEMA.md)                              | PostgreSQL tables, RLS policies, and schema design           |
-| [State Machine](./docs/STATE_MACHINE.md)                            | Issue & session lifecycle states and transitions             |
-| [Security](./docs/SECURITY.md)                                      | Zero-secrets, OAuth token scoping, and MCP sandboxing        |
-| [API Reference](./docs/API.md)                                      | Supabase Edge Functions & endpoint contracts                 |
-| [MCP Client Setup](./packages/scout-mcp/docs/CLIENT_SETUP_GUIDE.md) | Setup for Cursor, Claude Desktop, Cline, and Windsurf        |
+See the [MCP Client Setup Guide](./packages/scout-mcp/docs/CLIENT_SETUP_GUIDE.md) for details.
 
 ---
 
-## 🚀 Environments & Tag-Driven Releases
+## Documentation
+
+| Document                                                            | Description                                                   |
+| :------------------------------------------------------------------ | :------------------------------------------------------------ |
+| [Engineering Roadmap](./docs/ROADMAP_TODO.md)                       | Roadmap (Phases 0–9, including `gitpick.it` launch milestone) |
+| [System Architecture](./docs/ARCHITECTURE.md)                       | Cloud/BYOB web app + Local Scout MCP architecture             |
+| [Database Schema](./docs/DB_SCHEMA.md)                              | PostgreSQL tables and Row-Level Security (RLS) policies       |
+| [State Machine](./docs/STATE_MACHINE.md)                            | Issue pipeline states and transitions                         |
+| [Security](./docs/SECURITY.md)                                      | OAuth token scoping, zero-secrets design, and MCP sandboxing  |
+| [API Reference](./docs/API.md)                                      | Supabase Edge Functions and request contracts                 |
+| [MCP Client Setup](./packages/scout-mcp/docs/CLIENT_SETUP_GUIDE.md) | Setup for Cursor, Claude Desktop, Cline, and Windsurf         |
+
+---
+
+## Environments & Tag-Driven Releases
 
 Deployments are separated into **Dev** and **Prod** via [release-tags.yml](./.github/workflows/release-tags.yml):
 
-| Tag Pattern  | Target        | URL / Project                                           |
+| Tag Pattern  | Target        | URL / Environment                                       |
 | :----------- | :------------ | :------------------------------------------------------ |
 | `dev-fe-v*`  | Dev Frontend  | `https://rahul-pamula.github.io/Open_Source_Scout/dev/` |
 | `dev-be-v*`  | Dev Backend   | Dev Supabase (migrations + Edge Functions)              |
@@ -137,28 +143,7 @@ Deployments are separated into **Dev** and **Prod** via [release-tags.yml](./.gi
 
 ---
 
-## 🤝 Contributing
+## Contributing & License
 
-Contributions are welcome! Please read our [Contributing Guide](./CONTRIBUTING.md) and [Code of Conduct](./CODE_OF_CONDUCT.md).
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.
-
-## Workspaces & App Launcher Architecture
-
-Open Source Scout includes an integrated **Workspaces OS** designed for developers and interns to organize external tools, documentation, repositories, and credentials.
-
-- **1-Click App Launcher:** High-density mobile-style squircle launcher.
-- **Zero-Knowledge Vault:** Client-side AES-256-GCM encryption for passwords.
-- **Daily Standup Generator:** Format tasks and links directly for Slack and Teams.
-
-### 10x Developer & AI Pipeline
-
-```mermaid
-graph LR
-    A[Uncontested Issues] --> B[Scout AI Discovery]
-    B --> C[Worktree Sandbox]
-    C --> D[Multi-Language Test Validation]
-    D --> E[Merged PR & Standup Report]
-```
+Contributions are welcome — see [CONTRIBUTING.md](./CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md).  
+Licensed under the [MIT License](./LICENSE).
