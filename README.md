@@ -1,4 +1,4 @@
-# Open Source Scout
+# GitPick
 
 **Find uncontested open-source issues, match them to your stack, and track your PRs from claim to merge.**
 
@@ -9,10 +9,10 @@
 [![Styling](https://img.shields.io/badge/Styling-Tailwind_CSS_v4-06B6D4?style=flat&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Language](https://img.shields.io/badge/Language-TypeScript_5.8-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
-![Open Source Scout Preview](./docs/preview.png)
+![GitPick Preview](./docs/preview.png)
 
-🔗 **Live App:** [rahul-pamula.github.io/Open_Source_Scout](https://rahul-pamula.github.io/Open_Source_Scout/)  
-🧪 **Dev Preview:** [rahul-pamula.github.io/Open_Source_Scout/dev/](https://rahul-pamula.github.io/Open_Source_Scout/dev/)
+🔗 **Live App:** [rahul-pamula.github.io/gitpick](https://rahul-pamula.github.io/gitpick/)  
+🧪 **Dev Preview:** [rahul-pamula.github.io/gitpick/dev/](https://rahul-pamula.github.io/gitpick/dev/)
 
 ---
 
@@ -24,7 +24,7 @@ Finding a good open-source issue on GitHub is noisy:
 - Raw GitHub search floods you with stale issues, `wontfix` threads, or 1-star test repos.
 - Once you start contributing across 4–5 repos, tracking which issues you claimed, what's in PR review, and what you learned for interviews gets messy fast.
 
-**Open Source Scout** solves that workflow end-to-end — sign in with GitHub in one click (Scout Cloud) or connect your own Supabase instance (BYOB).
+**GitPick** solves that workflow end-to-end — sign in with GitHub in one click (Cloud) or connect your own Supabase instance (BYOB).
 
 ---
 
@@ -82,7 +82,7 @@ flowchart LR
 
 ### Option A: Cloud Dashboard (Recommended)
 
-1. Open **[Open Source Scout](https://rahul-pamula.github.io/Open_Source_Scout/)**.
+1. Open **[GitPick](https://rahul-pamula.github.io/gitpick/)**.
 2. Click **Sign in with GitHub**.
 3. Pick your **Experience Level**, **Languages / Domains** (plus any custom skills), and **Repo Search Preference** in Profile & Settings.
 4. Click **Scan Now** in Mission Control.
@@ -136,12 +136,12 @@ See the [MCP Client Setup Guide](./packages/scout-mcp/docs/CLIENT_SETUP_GUIDE.md
 
 Deployments are separated into **Dev** and **Prod** via [release-tags.yml](./.github/workflows/release-tags.yml):
 
-| Tag Pattern  | Target        | URL / Environment                                       |
-| :----------- | :------------ | :------------------------------------------------------ |
-| `dev-fe-v*`  | Dev Frontend  | `https://rahul-pamula.github.io/Open_Source_Scout/dev/` |
-| `dev-be-v*`  | Dev Backend   | Dev Supabase (migrations + Edge Functions)              |
-| `prod-fe-v*` | Prod Frontend | `https://rahul-pamula.github.io/Open_Source_Scout/`     |
-| `prod-be-v*` | Prod Backend  | Prod Supabase (migrations + Edge Functions)             |
+| Tag Pattern  | Target        | URL / Environment                             |
+| :----------- | :------------ | :-------------------------------------------- |
+| `dev-fe-v*`  | Dev Frontend  | `https://rahul-pamula.github.io/gitpick/dev/` |
+| `dev-be-v*`  | Dev Backend   | Dev Supabase (migrations + Edge Functions)    |
+| `prod-fe-v*` | Prod Frontend | `https://rahul-pamula.github.io/gitpick/`     |
+| `prod-be-v*` | Prod Backend  | Prod Supabase (migrations + Edge Functions)   |
 
 ---
 

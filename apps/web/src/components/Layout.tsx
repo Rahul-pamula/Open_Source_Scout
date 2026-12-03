@@ -16,10 +16,10 @@ export function Layout() {
         >
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="Open Source Scout Logo"
+            alt="GitPick Logo"
             className="w-7 h-7 object-contain"
           />
-          Open Source Scout
+          GitPick
         </Link>
 
         <div className="flex flex-col space-y-1 flex-1">
@@ -68,10 +68,10 @@ export function Layout() {
         <Link to="/" className="flex items-center gap-2 font-bold text-base tracking-tight">
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="Open Source Scout Logo"
+            alt="GitPick Logo"
             className="w-7 h-7 object-contain"
           />
-          Open Source Scout
+          GitPick
         </Link>
         {user && (
           <button

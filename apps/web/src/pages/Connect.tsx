@@ -55,11 +55,13 @@ export function Connect() {
               <Link to="/" className="inline-flex items-center gap-2 mb-4">
                 <img
                   src={`${import.meta.env.BASE_URL}favicon.png`}
-                  alt="Open Source Scout"
+                  alt="GitPick"
                   className="w-10 h-10 rounded-lg shadow-sm"
                 />
               </Link>
-              <h1 className="text-3xl font-black text-zinc-900 tracking-tight">Sign in to Scout</h1>
+              <h1 className="text-3xl font-black text-zinc-900 tracking-tight">
+                Sign in to GitPick
+              </h1>
               <p className="text-zinc-600 mt-2 text-sm">
                 Discover uncontested GitHub issues and track your PRs.
               </p>
@@ -75,9 +77,9 @@ export function Connect() {
                 Supabase Connection
               </h3>
               <p className="text-xs text-zinc-500 mt-2">
-                <strong>What is BYOB?</strong> Open Source Scout uses a "Bring Your Own Backend"
-                architecture. There are no central servers. You own 100% of your data and API
-                execution. You must provide your own Supabase project to use Scout.
+                <strong>What is BYOB?</strong> GitPick uses a "Bring Your Own Backend" architecture.
+                There are no central servers. You own 100% of your data and API execution. You must
+                provide your own Supabase project to use Scout.
               </p>
               <p className="text-xs text-zinc-500 mt-2">
                 <strong>Where to find these:</strong> Go to your Supabase Project Settings → API.
