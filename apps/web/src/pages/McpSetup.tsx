@@ -53,9 +53,9 @@ I am using [REPLACE WITH YOUR IDE — e.g. Cursor, VS Code + Cline, Claude Deskt
           className="flex items-center gap-2 font-black text-lg text-zinc-900 tracking-tight hover:opacity-80 transition-opacity"
         >
           <img
-            src={`${import.meta.env.BASE_URL}logo.jpg`}
-            alt="Logo"
-            className="w-7 h-7 rounded shadow-sm"
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Open Source Scout Logo"
+            className="w-7 h-7 object-contain"
           />
           Open Source Scout
         </Link>

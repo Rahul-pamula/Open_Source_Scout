@@ -15,9 +15,9 @@ export function Layout() {
           className="flex items-center gap-2 font-bold text-lg mb-8 tracking-tight hover:opacity-80 transition-opacity"
         >
           <img
-            src={`${import.meta.env.BASE_URL}logo.jpg`}
-            alt="Logo"
-            className="w-7 h-7 rounded shadow-sm"
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Open Source Scout Logo"
+            className="w-7 h-7 object-contain"
           />
           Open Source Scout
         </Link>
@@ -67,9 +67,9 @@ export function Layout() {
       <header className="md:hidden sticky top-0 z-30 bg-white border-b border-zinc-200 px-4 py-3 flex items-center justify-between shadow-sm">
         <Link to="/" className="flex items-center gap-2 font-bold text-base tracking-tight">
           <img
-            src={`${import.meta.env.BASE_URL}logo.jpg`}
-            alt="Logo"
-            className="w-7 h-7 rounded shadow-sm"
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Open Source Scout Logo"
+            className="w-7 h-7 object-contain"
           />
           Open Source Scout
         </Link>
