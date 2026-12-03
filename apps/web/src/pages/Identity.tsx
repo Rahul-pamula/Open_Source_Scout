@@ -180,8 +180,8 @@ export function Identity() {
               <span>{experienceLevel} Tier</span>
             </div>
           </div>
-          <div className="bg-white border-2 border-zinc-200 p-4 shadow-sm">
-            <div className="flex flex-col gap-3.5">
+          <div className="bg-white border-2 border-zinc-200 p-5 shadow-sm">
+            <div className="flex flex-col gap-4">
               {/* Row 1: Verified Handle + Developer Bio side-by-side */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
                 <div className="flex flex-col gap-1">
@@ -273,10 +273,10 @@ export function Identity() {
               </div>
 
               {/* Row 3: Skills & Technologies */}
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-zinc-900">
-                    Skills &amp; Technologies ({selectedSkills.length})
+                    Skills &amp; Technologies ({selectedSkills.length} selected)
                   </label>
                   {selectedSkills.length > 0 && (
                     <button
@@ -289,32 +289,10 @@ export function Identity() {
                   )}
                 </div>
 
-                {/* Selected Skills Summary */}
-                {selectedSkills.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5 p-2 bg-zinc-50 border border-zinc-200">
-                    {selectedSkills.map((skill) => (
-                      <button
-                        key={skill}
-                        type="button"
-                        onClick={() => toggleSkill(skill)}
-                        className="px-2 py-0.5 font-mono text-[11px] border bg-zinc-900 text-white border-zinc-900 flex items-center gap-1 hover:bg-rose-700 hover:border-rose-700 transition-colors"
-                        title="Click to remove"
-                      >
-                        <span>{skill}</span>
-                        <span className="text-zinc-400 hover:text-white">&times;</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-2 bg-zinc-50 border border-dashed border-zinc-200 text-[11px] font-mono text-zinc-400 text-center">
-                    Click skills below or add a custom skill.
-                  </div>
-                )}
-
-                {/* Categorized presets (compact rows) */}
-                <div className="flex flex-col gap-1.5">
+                {/* Categorized presets (no redundant duplicate box above) */}
+                <div className="flex flex-col gap-2">
                   {Object.entries(SKILL_CATEGORIES).map(([category, skills]) => (
-                    <div key={category} className="flex flex-wrap items-center gap-1">
+                    <div key={category} className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-zinc-400 w-24 shrink-0">
                         {category}
                       </span>
@@ -327,7 +305,7 @@ export function Identity() {
                             key={skill}
                             type="button"
                             onClick={() => toggleSkill(skill)}
-                            className={`px-2 py-0.5 font-mono text-[11px] border transition-colors ${
+                            className={`px-2.5 py-1 font-mono text-xs border transition-colors ${
                               isSelected
                                 ? 'bg-zinc-900 text-white border-zinc-900'
                                 : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-900 hover:text-zinc-900'
@@ -339,6 +317,38 @@ export function Identity() {
                       })}
                     </div>
                   ))}
+
+                  {/* Custom (non-preset) skills row */}
+                  {(() => {
+                    const presetSet = new Set(
+                      Object.values(SKILL_CATEGORIES)
+                        .flat()
+                        .map((s) => s.toLowerCase()),
+                    );
+                    const customAdded = selectedSkills.filter(
+                      (s) => !presetSet.has(s.toLowerCase()),
+                    );
+                    if (customAdded.length === 0) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-bold font-mono uppercase tracking-wider text-zinc-400 w-24 shrink-0">
+                          Custom
+                        </span>
+                        {customAdded.map((skill) => (
+                          <button
+                            key={skill}
+                            type="button"
+                            onClick={() => toggleSkill(skill)}
+                            className="px-2.5 py-1 font-mono text-xs border bg-emerald-600 text-white border-emerald-700 flex items-center gap-1 hover:bg-rose-700 hover:border-rose-700 transition-colors"
+                            title="Click to remove"
+                          >
+                            <span>{skill}</span>
+                            <span className="text-emerald-200 hover:text-white">&times;</span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Custom skill adder + Save Profile in same bottom row */}
