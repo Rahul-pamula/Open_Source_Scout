@@ -129,6 +129,83 @@ async function hydrateRepoMetadata(
   })
 }
 
+const BEGINNER_LABELS = new Set([
+  'good first issue',
+  'good-first-issue',
+  'documentation',
+  'docs',
+  'first-timers-only',
+])
+const INTERMEDIATE_LABELS = new Set([
+  'help wanted',
+  'help-wanted',
+  'enhancement',
+  'bug',
+  'feature',
+])
+
+function filterIssuesForStage(issues: NormalizedIssue[], issueFilters: string | undefined): NormalizedIssue[] {
+  const baseEligible = filterEngine.filterEligibleIssues(issues)
+  const f = (issueFilters || '').toLowerCase()
+  const needsFresh = f.includes('comments:0')
+  const isBeginner = f.includes('good first issue')
+  const isIntermediate = f.includes('help wanted')
+
+  return baseEligible.filter((issue) => {
+    if (needsFresh && (issue.commentsCount ?? 0) > 0) return false
+    if (!isBeginner && !isIntermediate) return true
+    const lowerLabels = (issue.labels || []).map((l) => l.toLowerCase())
+    if (isBeginner) return lowerLabels.some((l) => BEGINNER_LABELS.has(l))
+    return lowerLabels.some((l) => INTERMEDIATE_LABELS.has(l))
+  })
+}
+
+async function runGraphQLSearch(
+  gh: ReturnType<typeof createGitHubClient>,
+  repoQueries: string[],
+  directQuery: string | undefined,
+  issueFilters: string | undefined,
+  numericMinStars: number,
+  limit: number,
+): Promise<{ rawIssues: NormalizedIssue[]; eligibleIssues: NormalizedIssue[]; stage: 'repo-first' | 'direct' }> {
+  const rawIssues: NormalizedIssue[] = []
+  const eligible: NormalizedIssue[] = []
+  const seenIds = new Set<string>()
+
+  for (const rq of repoQueries) {
+    const q = rq.includes('sort:') ? rq : `${rq} sort:updated-desc`
+    const repoIssues = await gh.searchReposWithIssuesGraphQL(q, 12, 20)
+    rawIssues.push(...repoIssues)
+    const filtered = capIssuesPerRepo(filterIssuesForStage(repoIssues, issueFilters), 2)
+    for (const issue of filtered) {
+      if (!seenIds.has(issue.id)) {
+        seenIds.add(issue.id)
+        eligible.push(issue)
+      }
+    }
+    if (eligible.length >= 4) break
+  }
+
+  const cappedRepoFirst = capIssuesPerRepo(eligible, 2)
+  if (cappedRepoFirst.length > 0) {
+    return { rawIssues, eligibleIssues: cappedRepoFirst, stage: 'repo-first' }
+  }
+
+  if (directQuery && directQuery.trim()) {
+    const directRaw = await gh.searchDirectIssuesGraphQL(directQuery.trim(), Math.min(limit, 25))
+    const directFiltered = filterEngine
+      .filterEligibleIssues(directRaw)
+      .filter((issue) => (numericMinStars > 0 ? (issue.repoStars ?? 0) >= numericMinStars : true))
+    return {
+      rawIssues: directRaw,
+      eligibleIssues: capIssuesPerRepo(directFiltered, 2),
+      stage: 'direct',
+    }
+  }
+
+  return { rawIssues, eligibleIssues: [], stage: 'direct' }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -154,6 +231,7 @@ serve(async (req) => {
     }
 
     const gh = createGitHubClient(req)
+    const numericMinStars = typeof minStars === 'number' && minStars > 0 ? minStars : 0
     let rawIssues: NormalizedIssue[] = []
     let eligibleIssues: NormalizedIssue[] = []
     let searchStage: 'repo-first' | 'direct' = 'direct'
@@ -166,43 +244,46 @@ serve(async (req) => {
       ),
     )
 
-    if (repoQueries.length > 0) {
-      const stageResults = await Promise.allSettled(
-        repoQueries.map((rq) => runRepoFirstSearch(gh, rq, issueFilters, limit)),
-      )
-
-      const mergedRaw: NormalizedIssue[] = []
-      const mergedEligible: NormalizedIssue[] = []
-      const seenIds = new Set<string>()
-
-      for (const res of stageResults) {
-        if (res.status !== 'fulfilled') {
-          console.warn('[search-function] Repo-first stage query failed:', res.reason)
-          continue
-        }
-        mergedRaw.push(...res.value.rawIssues)
-        for (const issue of res.value.eligibleIssues) {
-          if (!seenIds.has(issue.id)) {
-            seenIds.add(issue.id)
-            mergedEligible.push(issue)
-          }
-        }
-        // If the primary query alone yielded plenty of diverse issues, no need to dilute with fallback
-        if (mergedEligible.length >= 8) break
-      }
-
-      if (mergedEligible.length > 0) {
-        rawIssues = mergedRaw
-        eligibleIssues = capIssuesPerRepo(mergedEligible, 2)
-        searchStage = 'repo-first'
+    let usedGraphQL = false
+    if (gh.hasAuthToken()) {
+      try {
+        const gqlRes = await runGraphQLSearch(
+          gh,
+          repoQueries,
+          typeof query === 'string' ? query : undefined,
+          issueFilters,
+          numericMinStars,
+          limit,
+        )
+        rawIssues = gqlRes.rawIssues
+        eligibleIssues = gqlRes.eligibleIssues
+        searchStage = gqlRes.stage
+        usedGraphQL = true
+      } catch (gqlErr) {
+        console.warn('[search-function] GraphQL search failed, falling back to REST:', gqlErr)
       }
     }
 
-    if (eligibleIssues.length === 0 && typeof query === 'string' && query.trim()) {
+    if (!usedGraphQL && repoQueries.length > 0) {
+      for (const rq of repoQueries) {
+        try {
+          const stageResult = await runRepoFirstSearch(gh, rq, issueFilters, limit)
+          if (stageResult.eligibleIssues.length > 0) {
+            rawIssues = stageResult.rawIssues
+            eligibleIssues = stageResult.eligibleIssues
+            searchStage = 'repo-first'
+            break
+          }
+        } catch (repoErr) {
+          console.warn('[search-function] Repo-first REST stage query failed:', repoErr)
+        }
+      }
+    }
+
+    if (!usedGraphQL && eligibleIssues.length === 0 && typeof query === 'string' && query.trim()) {
       rawIssues = await gh.searchIssues(query.trim(), Math.min(limit, 25))
       const directEligible = capIssuesPerRepo(filterEngine.filterEligibleIssues(rawIssues), 2)
       const hydrated = await hydrateRepoMetadata(gh, directEligible, 8)
-      const numericMinStars = typeof minStars === 'number' && minStars > 0 ? minStars : 0
       eligibleIssues =
         numericMinStars > 0
           ? hydrated.filter((issue) => (issue.repoStars ?? 0) >= numericMinStars)
