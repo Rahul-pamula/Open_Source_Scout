@@ -318,3 +318,18 @@
   - **Implementation approach:** Make `"Continue with GitHub (Scout Cloud)"` the primary CTA (using build-time `VITE_SUPABASE_*`) with `"Advanced: Connect Custom Backend (BYOB)"` tucked cleanly below; move V2 MCP setup into an Advanced drawer; write `docs/STUDENT_START_HERE.md` covering browser-based GitHub Web UI PRs and beginner `good-first-issue` workflows.
   - **Acceptance criteria:** New user signs in with GitHub in 1 click when Cloud env is configured, while BYOB override still works seamlessly.
   - **Required tests or verification:** Playwright/RTL smoke test for Cloud vs BYOB toggle and `/docs` navigation.
+
+---
+
+## Phase 9: Brand Rename, Custom Domain (`gitpick.it`) & Production Launch (Final Milestone)
+
+- [ ] **9.1 Rebrand Repository, App UI, Packages & Docs to `gitpick.it` (`GitPick`)**
+  - **Priority:** Final Production Milestone
+  - **Why it matters:** `Open_Source_Scout` / `opensourcescout` is too long for a production domain and brand; `gitpick.it` is short, memorable, and built for developer word-of-mouth.
+  - **Files/modules affected:** GitHub repository name, `apps/web/` (`index.html`, `Layout.tsx`, `Landing.tsx`, `vite.config.ts`, `public/CNAME`), `packages/` (`scout-mcp`, `cli`), `supabase/functions/_shared/cors.ts`, GitHub OAuth & Supabase Auth Redirect URLs, `README.md` & `docs/`
+  - **Implementation approach:**
+    1. Purchase & verify `gitpick.it` (confirming registrar `.it` EU trustee/ownership rules) and configure DNS / GitHub Pages `CNAME` (`gitpick.it` + `www.gitpick.it`) with HTTPS enforced.
+    2. Rename GitHub repository (`Open_Source_Scout` → `gitpick.it` or `gitpick`), update Vite `base` path (to `/` on custom domain), and update Supabase Auth Site URL / Redirect URLs + GitHub OAuth callback URLs.
+    3. Update app titles, copy, CLI/MCP package names, `User-Agent` headers, and documentation references from "Open Source Scout" to **GitPick** (`gitpick.it`).
+  - **Acceptance criteria:** `https://gitpick.it` loads cleanly with SSL, GitHub OAuth sign-in redirects back to `https://gitpick.it`, and all repo/package/UI references match the new brand.
+  - **Required tests or verification:** End-to-end smoke test on `https://gitpick.it` covering OAuth login, Profile save, Discovery scan, and Issue claim.
