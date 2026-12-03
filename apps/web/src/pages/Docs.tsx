@@ -82,9 +82,9 @@ export function Docs() {
       <div className="md:hidden flex items-center justify-between p-4 border-b border-zinc-200 bg-white sticky top-0 z-20">
         <Link to="/" className="flex items-center gap-2 font-bold text-zinc-900 hover:opacity-80">
           <img
-            src={`${import.meta.env.BASE_URL}logo.jpg`}
-            alt="Logo"
-            className="w-6 h-6 rounded shadow-sm"
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Open Source Scout Logo"
+            className="w-6 h-6 object-contain"
           />
           Scout Docs
         </Link>
@@ -108,9 +108,9 @@ export function Docs() {
           className="p-6 hidden md:flex items-center gap-3 border-b border-zinc-200 bg-white sticky top-0 z-10 hover:bg-zinc-50 transition-colors"
         >
           <img
-            src={`${import.meta.env.BASE_URL}logo.jpg`}
-            alt="Logo"
-            className="w-8 h-8 rounded shadow-sm"
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Open Source Scout Logo"
+            className="w-8 h-8 object-contain"
           />
           <h1 className="font-black text-xl tracking-tight text-zinc-900">Scout Docs</h1>
         </Link>
