@@ -127,7 +127,7 @@ export const supabase = new Proxy({} as any, {
 
     if (!client) {
       throw new Error(
-        'Open Source Scout is not connected to a Supabase project. Please configure the project URL and anon key in the Connect screen.',
+        'GitPick is not connected to a Supabase project. Please configure the project URL and anon key in the Connect screen.',
       );
     }
 

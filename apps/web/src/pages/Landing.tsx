@@ -181,7 +181,7 @@ const PipelineAnimation = () => {
           </h4>
           <p className="text-xs text-zinc-500 mb-5 flex items-center gap-1">
             <GitBranch size={12} />
-            Rahul-pamula/Open_Source_Scout
+            Rahul-pamula/gitpick
           </p>
           <div className="flex flex-wrap gap-2">
             <span className="text-[10px] bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded border border-emerald-200 font-medium">
@@ -233,7 +233,7 @@ export function Landing() {
             alt="Logo"
             className="w-7 h-7 sm:w-8 sm:h-8 rounded shadow-sm"
           />
-          <span>Open Source Scout</span>
+          <span>GitPick</span>
         </Link>
         <nav className="flex items-center gap-3 sm:gap-6">
           <Link
@@ -244,7 +244,7 @@ export function Landing() {
             <span className="hidden sm:inline">Docs</span>
           </Link>
           <a
-            href="https://github.com/Rahul-pamula/Open_Source_Scout"
+            href="https://github.com/Rahul-pamula/gitpick"
             target="_blank"
             rel="noreferrer"
             className="text-zinc-600 hover:text-zinc-900 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors"
@@ -578,7 +578,7 @@ export function Landing() {
             Sign in with GitHub
           </Link>
           <a
-            href="https://github.com/Rahul-pamula/Open_Source_Scout"
+            href="https://github.com/Rahul-pamula/gitpick"
             target="_blank"
             rel="noreferrer"
             className="w-full sm:w-auto bg-white text-zinc-900 font-bold py-3.5 px-10 border-2 border-zinc-200 shadow-[4px_4px_0px_#e4e4e7] hover:-translate-y-px hover:shadow-[5px_5px_0px_#e4e4e7] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all flex items-center justify-center rounded-sm"

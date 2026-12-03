@@ -83,10 +83,10 @@ export function Docs() {
         <Link to="/" className="flex items-center gap-2 font-bold text-zinc-900 hover:opacity-80">
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="Open Source Scout Logo"
+            alt="GitPick Logo"
             className="w-6 h-6 object-contain"
           />
-          Scout Docs
+          GitPick Docs
         </Link>
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -109,10 +109,10 @@ export function Docs() {
         >
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="Open Source Scout Logo"
+            alt="GitPick Logo"
             className="w-8 h-8 object-contain"
           />
-          <h1 className="font-black text-xl tracking-tight text-zinc-900">Scout Docs</h1>
+          <h1 className="font-black text-xl tracking-tight text-zinc-900">GitPick Docs</h1>
         </Link>
 
         <nav className="p-4 space-y-8 flex-1">

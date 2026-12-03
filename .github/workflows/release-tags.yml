@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: development
-      url: https://rahul-pamula.github.io/Open_Source_Scout/dev/
+      url: https://rahul-pamula.github.io/gitpick/dev/
     permissions:
       contents: write
     steps:
@@ -44,13 +44,13 @@ jobs:
           npm run lint --workspace=apps/web
           npm test --workspace=apps/web
 
-      - name: Build Dev Frontend (/Open_Source_Scout/dev/)
+      - name: Build Dev Frontend (/gitpick/dev/)
         working-directory: ./apps/web
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_BASE_PATH: /Open_Source_Scout/dev/
-        run: npx tsc -b && npx vite build --base=/Open_Source_Scout/dev/
+          VITE_BASE_PATH: /gitpick/dev/
+        run: npx tsc -b && npx vite build --base=/gitpick/dev/
 
       - name: Deploy Dev to gh-pages (/dev)
         uses: peaceiris/actions-gh-pages@v4
@@ -105,7 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://rahul-pamula.github.io/Open_Source_Scout/
+      url: https://rahul-pamula.github.io/gitpick/
     permissions:
       contents: write
     steps:
@@ -132,7 +132,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_BASE_PATH: /Open_Source_Scout/
+          VITE_BASE_PATH: /gitpick/
         run: npm run build
 
       - name: Deploy Prod to gh-pages (root)

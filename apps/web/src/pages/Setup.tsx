@@ -30,10 +30,10 @@ export function Setup() {
         >
           <img
             src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="Open Source Scout Logo"
+            alt="GitPick Logo"
             className="w-7 h-7 object-contain"
           />
-          Open Source Scout
+          GitPick
         </Link>
         <Link
           to="/docs"
