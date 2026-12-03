@@ -808,37 +808,38 @@ export function MissionControl() {
       </div>
 
       {/* Sticky Header + Tabs */}
-      <div className="sticky top-0 z-20 bg-zinc-50">
+      <div className="sticky top-0 z-20 bg-zinc-50/95 backdrop-blur-sm pb-3 pt-1">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end mb-4 border-b border-zinc-200 pb-4 pt-2 gap-3">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 mb-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
               Mission Control
             </h1>
-            <p className="text-zinc-500 font-mono text-xs sm:text-sm hidden sm:block">
+            <p className="text-zinc-500 text-xs sm:text-sm mt-0.5 hidden sm:block">
               Central dashboard for discovery and autonomous engagement.
             </p>
           </div>
 
-          {/* Agent Status UI */}
-          <div className="flex sm:flex-col sm:items-end items-center justify-between gap-2 sm:gap-1">
-            <div className="flex items-center gap-2">
-              {isDiscovering ? (
-                <Loader2 size={14} className="text-emerald-500 animate-spin" />
+          {/* Agent Status & Sync */}
+          <div className="flex items-center justify-between sm:justify-end gap-2.5">
+            <div className="inline-flex items-center gap-2 bg-white border border-zinc-200 rounded-full px-3 py-1.5 shadow-xs">
+              {isDiscovering || isAutomating ? (
+                <Loader2 size={13} className="text-emerald-600 animate-spin" />
               ) : (
-                <Search size={14} className="text-zinc-400" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
               )}
-              <span className="font-mono text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-                {isDiscovering ? 'SCANNING...' : isAutomating ? 'ENGAGING...' : 'IDLE'}
+              <span className="font-mono text-[11px] font-semibold text-zinc-700 uppercase tracking-wider">
+                {isDiscovering ? 'Scanning' : isAutomating ? 'Engaging' : 'Idle'}
               </span>
-              <span className="font-mono text-[10px] text-zinc-400 hidden sm:inline">
-                · Last scan: {lastScanTime ? getTimeAgo(lastScanTime) : 'Never'}
+              <span className="text-zinc-300 hidden sm:inline">|</span>
+              <span className="font-mono text-[11px] text-zinc-500 hidden sm:inline">
+                Last scan: {lastScanTime ? getTimeAgo(lastScanTime) : 'Never'}
               </span>
             </div>
             <button
               onClick={handleSync}
               disabled={isSyncing}
-              className="text-[10px] font-mono font-bold border border-zinc-300 px-3 py-1 uppercase tracking-widest hover:bg-zinc-100 disabled:opacity-50 rounded"
+              className="text-xs font-medium border border-zinc-200 bg-white text-zinc-700 px-3.5 py-1.5 hover:bg-zinc-50 hover:border-zinc-300 disabled:opacity-50 rounded-lg shadow-xs transition-colors"
             >
               {isSyncing ? 'Syncing...' : 'Sync GitHub'}
             </button>
@@ -847,7 +848,7 @@ export function MissionControl() {
 
         {/* Development Query Telemetry Inspector */}
         {import.meta.env.DEV && activeQueryTelemetry && (
-          <div className="mb-3 px-3 py-1.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 font-mono text-xs flex items-center gap-2 overflow-x-auto shadow-sm">
+          <div className="mb-3 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 font-mono text-xs flex items-center gap-2 overflow-x-auto shadow-sm">
             <span className="bg-emerald-500/20 text-emerald-400 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded tracking-wider whitespace-nowrap">
               DEV TELEMETRY
             </span>
@@ -860,45 +861,77 @@ export function MissionControl() {
           </div>
         )}
 
-        {/* Workflow Tabs - scrollable on mobile */}
-        <div className="mb-4 border-b border-zinc-200 flex gap-3 md:gap-6 overflow-x-auto overflow-y-hidden pb-px">
-          <Link
-            to="/app/discovery"
-            className={`pb-2 text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap transition-colors ${location.pathname.includes('/discovery') ? 'text-zinc-900 border-b-2 border-zinc-900' : 'text-zinc-400 hover:text-zinc-600'}`}
-          >
-            <Search size={14} /> Discovery
-          </Link>
-          <Link
-            to="/app/automation"
-            className={`pb-2 text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap transition-colors ${location.pathname.includes('/automation') ? 'text-zinc-900 border-b-2 border-zinc-900' : 'text-zinc-400 hover:text-zinc-600'}`}
-          >
-            <Activity size={14} className={isAutomating ? 'text-emerald-500 animate-pulse' : ''} />{' '}
-            Claimed
-          </Link>
-          <Link
-            to="/app/assigned"
-            className={`pb-2 text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap transition-colors ${location.pathname.includes('/assigned') ? 'text-zinc-900 border-b-2 border-zinc-900' : 'text-zinc-400 hover:text-zinc-600'}`}
-          >
-            <Terminal size={14} /> Assigned
-          </Link>
-          <Link
-            to="/app/review"
-            className={`pb-2 text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap transition-colors ${location.pathname.includes('/review') ? 'text-zinc-900 border-b-2 border-zinc-900' : 'text-zinc-400 hover:text-zinc-600'}`}
-          >
-            <Eye size={14} /> Review
-          </Link>
-          <Link
-            to="/app/merged"
-            className={`pb-2 text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap transition-colors ${location.pathname.includes('/merged') ? 'text-zinc-900 border-b-2 border-zinc-900' : 'text-zinc-400 hover:text-zinc-600'}`}
-          >
-            <PartyPopper size={14} /> Merged
-          </Link>
-          <Link
-            to="/app/dropped"
-            className={`pb-2 text-xs sm:text-sm font-bold tracking-wider uppercase flex items-center gap-1.5 whitespace-nowrap transition-colors ${location.pathname.includes('/dropped') ? 'text-zinc-900 border-b-2 border-zinc-900' : 'text-zinc-400 hover:text-red-500'}`}
-          >
-            <ArchiveX size={14} /> Dropped
-          </Link>
+        {/* Workflow Tabs */}
+        <div className="bg-white border border-zinc-200 rounded-xl p-1.5 shadow-sm flex gap-1 overflow-x-auto">
+          {[
+            { to: '/app/discovery', label: 'Discovery', icon: Search, count: scoutedIssues.length },
+            {
+              to: '/app/automation',
+              label: 'Claimed',
+              icon: Activity,
+              count: trackedIssues.filter(
+                (t) => t.state === 'DISCOVERED' || t.state === 'EVALUATED' || t.state === 'ENGAGED',
+              ).length,
+              pulse: isAutomating,
+            },
+            {
+              to: '/app/assigned',
+              label: 'Assigned',
+              icon: Terminal,
+              count: trackedIssues.filter(
+                (t) => t.state === 'ASSIGNED' && !t.contribution_checklist?.under_review,
+              ).length,
+            },
+            {
+              to: '/app/review',
+              label: 'Review',
+              icon: Eye,
+              count: trackedIssues.filter(
+                (t) => t.state === 'ASSIGNED' && Boolean(t.contribution_checklist?.under_review),
+              ).length,
+            },
+            {
+              to: '/app/merged',
+              label: 'Merged',
+              icon: PartyPopper,
+              count: trackedIssues.filter((t) => t.state === 'COMPLETED').length,
+            },
+            {
+              to: '/app/dropped',
+              label: 'Dropped',
+              icon: ArchiveX,
+              count: trackedIssues.filter((t) => t.state === 'REJECTED').length,
+              danger: true,
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = location.pathname.includes(tab.to.replace('/app', ''));
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all ${
+                  active
+                    ? 'bg-zinc-900 text-white shadow-xs'
+                    : tab.danger
+                      ? 'text-zinc-500 hover:text-red-600 hover:bg-red-50/60'
+                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
+                }`}
+              >
+                <Icon size={14} className={tab.pulse ? 'text-emerald-400 animate-pulse' : ''} />
+                <span>{tab.label}</span>
+                {tab.count > 0 && (
+                  <span
+                    className={`ml-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                      active ? 'bg-zinc-700 text-zinc-100' : 'bg-zinc-100 text-zinc-600'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
