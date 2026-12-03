@@ -177,6 +177,172 @@ export class GitHubAdapter {
     };
   }
 
+  hasAuthToken(): boolean {
+    return Boolean(this.token);
+  }
+
+  private async runGraphQL<T = any>(query: string, variables: Record<string, unknown>): Promise<T> {
+    const t = this.token;
+    if (!t) {
+      throw new Error('GitHub GraphQL requires an auth token');
+    }
+    const response = await fetch('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: {
+        ...this.headers,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      throw new Error(`GitHub GraphQL Error: ${response.status} ${response.statusText} - ${errorBody}`);
+    }
+
+    const json = await response.json();
+    if (json.errors?.length) {
+      throw new Error(`GitHub GraphQL Query Error: ${json.errors.map((e: any) => e.message).join('; ')}`);
+    }
+    return json.data as T;
+  }
+
+  /**
+   * Single-call GraphQL Repo-First search: finds top matching repos and their recent unassigned open issues.
+   */
+  async searchReposWithIssuesGraphQL(repoQuery: string, repoCount = 12, issuesPerRepo = 20): Promise<NormalizedIssue[]> {
+    const gql = `
+      query SearchReposAndIssues($q: String!, $repoCount: Int!, $issuesPerRepo: Int!) {
+        search(query: $q, type: REPOSITORY, first: $repoCount) {
+          nodes {
+            ... on Repository {
+              nameWithOwner
+              url
+              stargazerCount
+              primaryLanguage { name }
+              repositoryTopics(first: 6) {
+                nodes { topic { name } }
+              }
+              issues(first: $issuesPerRepo, states: OPEN, orderBy: { field: UPDATED_AT, direction: DESC }, filterBy: { assignee: null }) {
+                nodes {
+                  databaseId
+                  id
+                  title
+                  body
+                  url
+                  state
+                  createdAt
+                  updatedAt
+                  comments { totalCount }
+                  labels(first: 10) {
+                    nodes { name }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
+    const data = await this.runGraphQL(gql, { q: repoQuery, repoCount, issuesPerRepo });
+    const repos = data?.search?.nodes || [];
+    const results: NormalizedIssue[] = [];
+
+    for (const r of repos) {
+      if (!r?.nameWithOwner) continue;
+      const topics = (r.repositoryTopics?.nodes || []).map((t: any) => t?.topic?.name).filter(Boolean);
+      const language = r.primaryLanguage?.name ?? null;
+      const stars = typeof r.stargazerCount === 'number' ? r.stargazerCount : 0;
+
+      for (const issue of r.issues?.nodes || []) {
+        results.push({
+          id: String(issue.databaseId ?? issue.id),
+          url: issue.url,
+          title: issue.title,
+          body: (issue.body || '').slice(0, 1500),
+          repoName: r.nameWithOwner,
+          repoUrl: r.url || `https://github.com/${r.nameWithOwner}`,
+          state: (issue.state || 'OPEN').toLowerCase(),
+          isAssigned: false,
+          labels: (issue.labels?.nodes || []).map((l: any) => l.name),
+          createdAt: issue.createdAt,
+          updatedAt: issue.updatedAt,
+          commentsCount: issue.comments?.totalCount ?? 0,
+          repoStars: stars,
+          repositoryTopics: topics,
+          language,
+        });
+      }
+    }
+
+    return results;
+  }
+
+  /**
+   * Single-call GraphQL Direct Issue search with inline repository stars, language, and topics.
+   */
+  async searchDirectIssuesGraphQL(issueQuery: string, limit = 25): Promise<NormalizedIssue[]> {
+    const gql = `
+      query SearchDirectIssues($q: String!, $limit: Int!) {
+        search(query: $q, type: ISSUE, first: $limit) {
+          nodes {
+            ... on Issue {
+              databaseId
+              id
+              title
+              body
+              url
+              state
+              createdAt
+              updatedAt
+              assignees(first: 1) { totalCount }
+              comments { totalCount }
+              labels(first: 10) {
+                nodes { name }
+              }
+              repository {
+                nameWithOwner
+                url
+                stargazerCount
+                primaryLanguage { name }
+                repositoryTopics(first: 6) {
+                  nodes { topic { name } }
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
+    const data = await this.runGraphQL(gql, { q: issueQuery, limit });
+    const nodes = data?.search?.nodes || [];
+    const results: NormalizedIssue[] = [];
+
+    for (const issue of nodes) {
+      if (!issue?.repository?.nameWithOwner) continue;
+      const r = issue.repository;
+      results.push({
+        id: String(issue.databaseId ?? issue.id),
+        url: issue.url,
+        title: issue.title,
+        body: (issue.body || '').slice(0, 1500),
+        repoName: r.nameWithOwner,
+        repoUrl: r.url || `https://github.com/${r.nameWithOwner}`,
+        state: (issue.state || 'OPEN').toLowerCase(),
+        isAssigned: (issue.assignees?.totalCount ?? 0) > 0,
+        labels: (issue.labels?.nodes || []).map((l: any) => l.name),
+        createdAt: issue.createdAt,
+        updatedAt: issue.updatedAt,
+        commentsCount: issue.comments?.totalCount ?? 0,
+        repoStars: typeof r.stargazerCount === 'number' ? r.stargazerCount : 0,
+        repositoryTopics: (r.repositoryTopics?.nodes || []).map((t: any) => t?.topic?.name).filter(Boolean),
+        language: r.primaryLanguage?.name ?? null,
+      });
+    }
+
+    return results;
+  }
+
   /**
    * Post a comment to a specific issue on GitHub
    */
