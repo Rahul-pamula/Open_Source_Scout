@@ -34,17 +34,6 @@ const SKILL_CATEGORIES: Record<string, string[]> = {
     'Swift',
     'Kotlin',
   ],
-  Frameworks: [
-    'React',
-    'Next.js',
-    'Vue',
-    'FastAPI',
-    'Django',
-    'Express',
-    'NestJS',
-    'Spring',
-    'Svelte',
-  ],
   Domains: ['AI/ML', 'DevTools', 'CLI', 'Web3', 'Databases', 'Security', 'Cloud'],
 };
 

@@ -151,13 +151,21 @@ function filterIssuesForStage(issues: NormalizedIssue[], issueFilters: string | 
   const isBeginner = f.includes('good first issue')
   const isIntermediate = f.includes('help wanted')
 
-  return baseEligible.filter((issue) => {
+  const filtered = baseEligible.filter((issue) => {
     if (needsFresh && (issue.commentsCount ?? 0) > 0) return false
     if (!isBeginner && !isIntermediate) return true
     const lowerLabels = (issue.labels || []).map((l) => l.toLowerCase())
     if (isBeginner) return lowerLabels.some((l) => BEGINNER_LABELS.has(l))
     return lowerLabels.some((l) => INTERMEDIATE_LABELS.has(l))
   })
+
+  // Prefer issues opened within the last 60 days so old issues with recent bot/label edits don't crowd results
+  const sixtyDaysAgo = Date.now() - 60 * 24 * 60 * 60 * 1000
+  const recentlyOpened = filtered.filter((issue) => {
+    const createdMs = new Date(issue.createdAt).getTime()
+    return Number.isFinite(createdMs) && createdMs >= sixtyDaysAgo
+  })
+  return recentlyOpened.length > 0 ? recentlyOpened : filtered
 }
 
 async function runGraphQLSearch(

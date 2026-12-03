@@ -29,21 +29,6 @@ const LANGUAGES = [
   'Swift',
 ];
 
-const FRAMEWORKS = [
-  'React',
-  'Next.js',
-  'Vue',
-  'Svelte',
-  'Angular',
-  'FastAPI',
-  'Django',
-  'Flask',
-  'Rails',
-  'Express',
-  'NestJS',
-  'Spring',
-];
-
 const DOMAINS = [
   'AI/ML',
   'DevTools',
@@ -143,7 +128,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
   const { user, refreshProfile } = useAuth();
 
   const [languages, setLanguages] = useState<string[]>([]);
-  const [frameworks, setFrameworks] = useState<string[]>([]);
+  const [frameworks] = useState<string[]>([]);
   const [domains, setDomains] = useState<string[]>([]);
   const [customSkills, setCustomSkills] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
@@ -267,15 +252,6 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           </p>
         )}
       </div>
-
-      {/* Frameworks */}
-      <ChipGroup
-        id="frameworks"
-        label="Frameworks"
-        options={FRAMEWORKS}
-        selected={frameworks}
-        onToggle={(v) => toggle(frameworks, setFrameworks, v)}
-      />
 
       {/* Domains */}
       <ChipGroup

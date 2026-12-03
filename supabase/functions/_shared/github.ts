@@ -223,7 +223,7 @@ export class GitHubAdapter {
               repositoryTopics(first: 6) {
                 nodes { topic { name } }
               }
-              issues(first: $issuesPerRepo, states: OPEN, orderBy: { field: UPDATED_AT, direction: DESC }, filterBy: { assignee: null }) {
+              issues(first: $issuesPerRepo, states: OPEN, orderBy: { field: CREATED_AT, direction: DESC }, filterBy: { assignee: null }) {
                 nodes {
                   databaseId
                   id
