@@ -79,7 +79,7 @@ export function IssueCard({
   }
 
   return (
-    <div className="bg-white border border-zinc-200 p-4 flex flex-col transition-shadow hover:shadow-md h-full">
+    <div className="bg-white border border-zinc-200 rounded-xl p-5 flex flex-col transition-all hover:shadow-md hover:border-zinc-300 shadow-sm h-full">
       {/* Header: Match Score & Intent */}
       <div className="flex justify-between items-start mb-3 pb-3 border-b border-zinc-100">
         <div className="flex flex-col gap-1">
@@ -178,7 +178,7 @@ export function IssueCard({
 
       {/* Title & Repo */}
       <div className="mb-3">
-        <h3 className="text-lg font-bold text-zinc-900 leading-snug mb-1">{issue.title}</h3>
+        <h3 className="text-base font-semibold text-zinc-900 leading-snug mb-1.5">{issue.title}</h3>
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={issue.repoUrl}
@@ -187,14 +187,19 @@ export function IssueCard({
             className="text-zinc-500 font-mono text-xs hover:text-emerald-600 transition-colors inline-flex items-center"
           >
             {issue.repoName}
-            <ExternalLink size={10} className="ml-1" />
+            <ExternalLink size={11} className="ml-1" />
           </a>
           {typeof issue.repoStars === 'number' && issue.repoStars > 0 && (
-            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+            <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
               ★{' '}
               {issue.repoStars >= 1000
                 ? `${(issue.repoStars / 1000).toFixed(1)}k`
                 : issue.repoStars}
+            </span>
+          )}
+          {issue.language && (
+            <span className="font-mono text-[10px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
+              {issue.language}
             </span>
           )}
         </div>
@@ -203,35 +208,40 @@ export function IssueCard({
       {/* Labels */}
       {issue.labels.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-3">
-          {issue.labels.map((label) => (
+          {issue.labels.slice(0, 5).map((label) => (
             <span
               key={label}
-              className="bg-zinc-100 text-zinc-600 font-mono text-[10px] px-1.5 py-0.5 border border-zinc-200"
+              className="bg-zinc-50 text-zinc-600 font-mono text-[10px] px-2 py-0.5 rounded-md border border-zinc-200"
             >
               {label}
             </span>
           ))}
+          {issue.labels.length > 5 && (
+            <span className="text-zinc-400 font-mono text-[10px] px-1.5 py-0.5">
+              +{issue.labels.length - 5}
+            </span>
+          )}
         </div>
       )}
 
       {/* AI Explanation */}
       {evaluation && (
-        <div className="bg-zinc-50 p-3 border border-zinc-100 mb-4 relative group">
-          <div className="absolute -top-2 left-3 bg-zinc-50 px-1.5 text-[10px] font-bold text-emerald-600 tracking-wider">
+        <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-200/70 mb-4 relative group">
+          <div className="text-[10px] font-bold text-emerald-600 tracking-wider mb-1">
             SCOUT ANALYSIS
           </div>
-          <p className="text-zinc-700 text-xs leading-relaxed mt-1">{evaluation.explanation}</p>
+          <p className="text-zinc-700 text-xs leading-relaxed">{evaluation.explanation}</p>
         </div>
       )}
 
       {/* Footer Actions */}
-      <div className="mt-auto flex items-center justify-between pt-3">
+      <div className="mt-auto flex items-center justify-between pt-3 border-t border-zinc-100">
         <div className="flex gap-2">
           <a
             href={issue.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-zinc-900 text-white font-bold py-1.5 px-4 shadow-[2px_2px_0px_#10b981] border-2 border-zinc-900 hover:-translate-y-px hover:shadow-[3px_3px_0px_#10b981] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all text-xs flex items-center"
+            className="bg-zinc-900 hover:bg-zinc-800 text-white font-semibold py-1.5 px-3.5 rounded-lg shadow-xs transition-colors text-xs flex items-center"
           >
             View Issue <ExternalLink size={12} className="ml-1.5" />
           </a>
@@ -240,7 +250,7 @@ export function IssueCard({
             <button
               onClick={() => onClaim(issue.url)}
               disabled={isClaiming}
-              className="bg-emerald-500 text-white font-bold py-1.5 px-3 shadow-[2px_2px_0px_#059669] border-2 border-emerald-600 hover:-translate-y-px hover:shadow-[3px_3px_0px_#059669] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none transition-all text-xs flex items-center disabled:opacity-60 disabled:cursor-not-allowed"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1.5 px-3.5 rounded-lg shadow-xs transition-colors text-xs flex items-center disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {isClaiming ? 'Claiming...' : claimLabel}
             </button>
@@ -250,7 +260,7 @@ export function IssueCard({
         {onSave && (
           <button
             onClick={() => onSave(issue.id)}
-            className="text-zinc-400 hover:text-emerald-500 transition-colors p-1.5 flex items-center gap-1.5 text-xs font-medium"
+            className="text-zinc-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-medium cursor-pointer"
           >
             <Bookmark size={14} /> Save
           </button>
@@ -262,7 +272,7 @@ export function IssueCard({
 
 export function IssueCardSkeleton() {
   return (
-    <div className="bg-white border border-zinc-200 p-4 flex flex-col h-full animate-pulse">
+    <div className="bg-white border border-zinc-200 rounded-xl p-5 flex flex-col h-full animate-pulse shadow-sm">
       <div className="flex justify-between items-start mb-3 pb-3 border-b border-zinc-100">
         <div className="flex flex-col gap-2 w-1/3">
           <div className="h-2 bg-zinc-200 w-24"></div>

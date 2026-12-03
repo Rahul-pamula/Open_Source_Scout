@@ -45,21 +45,30 @@ export function DiscoveryPage() {
   }, [filteredAndSortedIssues, currentPage]);
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-sm font-bold text-zinc-900 uppercase tracking-widest flex items-center gap-2">
-          <Search size={16} className="text-zinc-400" /> Scouted Opportunities
-        </h2>
-        <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex flex-col gap-5 w-full">
+      <div className="bg-white border border-zinc-200 rounded-xl px-4 py-3 shadow-sm flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2.5">
+          <Search size={16} className="text-emerald-600" />
+          <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
+            Scouted Opportunities
+          </h2>
           {ctx.scoutedIssues.length > 0 && (
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs font-mono">
-                <span className="text-zinc-500">Min Score:</span>
+            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              {filteredAndSortedIssues.length} match
+              {filteredAndSortedIssues.length === 1 ? '' : 'es'}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {ctx.scoutedIssues.length > 0 && (
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-zinc-500 font-medium">Min Score:</span>
                 <select
                   data-testid="relevance-threshold-select"
                   value={minScoreThreshold}
                   onChange={(e) => setMinScoreThreshold(Number(e.target.value))}
-                  className="bg-white border border-zinc-200 px-2 py-1 text-xs font-mono rounded text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+                  className="bg-zinc-50 border border-zinc-200 px-2.5 py-1.5 text-xs font-mono rounded-lg text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer"
                 >
                   <option value={0}>All ({ctx.scoutedIssues.length})</option>
                   <option value={50}>≥ 50% Match</option>
@@ -68,13 +77,13 @@ export function DiscoveryPage() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-mono">
-                <span className="text-zinc-500">Sort by:</span>
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-zinc-500 font-medium">Sort:</span>
                 <select
                   data-testid="discovery-sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="bg-white border border-zinc-200 px-2 py-1 text-xs font-mono rounded text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer"
+                  className="bg-zinc-50 border border-zinc-200 px-2.5 py-1.5 text-xs font-mono rounded-lg text-zinc-700 hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 cursor-pointer"
                 >
                   <option value="relevance">Highest Relevance</option>
                   <option value="recency">Most Recent</option>
@@ -86,7 +95,7 @@ export function DiscoveryPage() {
           <button
             onClick={ctx.handleDiscover}
             disabled={ctx.isDiscovering}
-            className="text-xs font-mono border border-zinc-200 bg-white hover:bg-zinc-50 px-3 py-1 font-medium disabled:opacity-50 rounded"
+            className="text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-1.5 rounded-lg shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
           >
             {ctx.isDiscovering ? 'Scanning...' : 'Scan Now'}
           </button>
@@ -94,7 +103,7 @@ export function DiscoveryPage() {
       </div>
 
       {ctx.discoveryError && (
-        <div className="bg-red-50 border border-red-200 text-red-600 p-4 font-mono text-sm">
+        <div className="bg-red-50 border border-red-200 rounded-xl text-red-700 p-4 font-mono text-xs sm:text-sm shadow-xs">
           [ERROR] {ctx.discoveryError}
         </div>
       )}
@@ -106,26 +115,26 @@ export function DiscoveryPage() {
           ))}
         </div>
       ) : ctx.scoutedIssues.length === 0 && !ctx.discoveryError ? (
-        <div className="bg-zinc-50 border border-zinc-200 p-8 text-center flex flex-col items-center shadow-sm">
-          <p className="text-zinc-500 font-mono text-sm mb-4">
+        <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center flex flex-col items-center shadow-sm">
+          <p className="text-zinc-500 text-sm mb-4">
             No issues discovered yet. Run a scan to find issues matched to your profile.
           </p>
           <button
             onClick={ctx.handleDiscover}
-            className="bg-emerald-500 text-white font-bold py-2 px-4 shadow-[2px_2px_0px_#18181b] border border-zinc-900 hover:-translate-y-px hover:shadow-[3px_3px_0px_#18181b] transition-all text-xs"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-5 rounded-lg shadow-xs transition-colors text-xs cursor-pointer"
           >
             Trigger Manual Scan
           </button>
         </div>
       ) : filteredAndSortedIssues.length === 0 ? (
-        <div className="bg-zinc-50 border border-zinc-200 p-8 text-center flex flex-col items-center shadow-sm">
-          <p className="text-zinc-500 font-mono text-sm mb-4">
+        <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center flex flex-col items-center shadow-sm">
+          <p className="text-zinc-500 text-sm mb-4">
             No issues meet the ≥{minScoreThreshold}% match threshold ({ctx.scoutedIssues.length}{' '}
             candidates available).
           </p>
           <button
             onClick={() => setMinScoreThreshold(0)}
-            className="text-xs font-mono border border-zinc-300 bg-white hover:bg-zinc-100 px-3 py-1.5 rounded"
+            className="text-xs font-medium border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 px-3.5 py-1.5 rounded-lg"
           >
             Reset Threshold to 0%
           </button>
