@@ -226,6 +226,18 @@ describe('queryBuilder search query synthesis', () => {
       assert.ok(q.includes('help-wanted-issues:>0'));
     });
 
+    it('builds topic-free fallback repo query preserving stars filter', () => {
+      const q = buildRepoDiscoveryQuery({
+        skills: ['Python', 'Flask'],
+        experienceLevel: 'Intermediate',
+        focusMode: 'balanced',
+        includeTopic: false,
+      });
+      assert.ok(q && q.includes('language:Python'));
+      assert.ok(!q.includes('topic:flask'));
+      assert.ok(q.includes('stars:100..15000'));
+    });
+
     it('returns null repo query in fresh/all mode', () => {
       assert.equal(buildRepoDiscoveryQuery({ focusMode: 'all' }), null);
     });

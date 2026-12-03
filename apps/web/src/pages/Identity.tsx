@@ -139,6 +139,9 @@ export function Identity() {
         minStars,
         customOrgs: parsedOrgs,
       });
+      // Invalidate cached discovery scan so Mission Control re-scans with updated profile/preferences
+      sessionStorage.removeItem('scout_discovered_issues');
+      sessionStorage.removeItem('scout_last_scan_time');
 
       await updateExperienceLevel(experienceLevel);
       await refreshProfile();

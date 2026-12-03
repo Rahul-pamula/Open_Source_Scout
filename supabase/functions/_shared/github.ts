@@ -83,6 +83,26 @@ export class GitHubAdapter {
   }
 
   /**
+   * Fetch repository metadata (stars, language, topics) for direct-search hydration.
+   */
+  async fetchRepositoryMeta(owner: string, repo: string): Promise<NormalizedRepo | null> {
+    const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.headers,
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return {
+      fullName: data.full_name || `${owner}/${repo}`,
+      stars: typeof data.stargazers_count === 'number' ? data.stargazers_count : 0,
+      language: data.language ?? null,
+      topics: Array.isArray(data.topics) ? data.topics : [],
+      pushedAt: data.pushed_at || data.updated_at || '',
+    };
+  }
+
+  /**
    * Fetch comments for a specific issue
    */
   async fetchIssueComments(owner: string, repo: string, issueNumber: number, page: number = 1): Promise<NormalizedComment[]> {

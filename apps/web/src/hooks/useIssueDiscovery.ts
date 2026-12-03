@@ -80,6 +80,15 @@ export function useIssueDiscovery({
         focusMode: prefs.focusMode,
         minStars: prefs.minStars,
         customOrgs: prefs.customOrgs,
+        includeTopic: true,
+      });
+      const fallbackRepoQuery = buildRepoDiscoveryQuery({
+        skills: effectiveSkills,
+        experienceLevel: effectiveLevel,
+        focusMode: prefs.focusMode,
+        minStars: prefs.minStars,
+        customOrgs: prefs.customOrgs,
+        includeTopic: false,
       });
       const issueFilters = buildIssueFiltersForRepoStage({
         experienceLevel: effectiveLevel,
@@ -87,12 +96,14 @@ export function useIssueDiscovery({
       });
       setActiveQueryTelemetry(repoQuery ? `[Repo-First] ${repoQuery}` : dynamicSearchQuery);
 
-      // Fetch issues using Two-Stage Repo-First Search (stars + topics) with automatic direct fallback
+      // Fetch issues using Two-Stage Repo-First Search (stars + topics) with star-enforced fallback
       const { data: searchData, error: searchError } = await supabase.functions.invoke('search', {
         body: {
           query: dynamicSearchQuery,
           repoQuery,
+          fallbackRepoQuery: fallbackRepoQuery !== repoQuery ? fallbackRepoQuery : null,
           issueFilters,
+          minStars: prefs.focusMode === 'all' ? 0 : prefs.minStars,
           limit: 50,
         },
       });
@@ -190,17 +201,22 @@ export function useIssueDiscovery({
         return timeB - timeA;
       });
 
-      // Enforce Repo Diversity Cap (max 2 issues per repo) while filling up to 10 slots
+      // Deduplicate by (repoName + title) and enforce Repo Diversity Cap (max 2 issues per repo)
       const MAX_PER_REPO = 2;
+      const seenRepoTitle = new Set<string>();
       const repoCounts = new Map<string, number>();
       const diverseIssues: ScoutedIssue[] = [];
       const overflowIssues: ScoutedIssue[] = [];
 
       for (const issue of rankedIssues) {
-        const key = (issue.repoName || '').toLowerCase();
-        const count = repoCounts.get(key) ?? 0;
+        const repoKey = (issue.repoName || '').toLowerCase();
+        const titleKey = `${repoKey}::${(issue.title || '').trim().toLowerCase()}`;
+        if (seenRepoTitle.has(titleKey)) continue;
+        seenRepoTitle.add(titleKey);
+
+        const count = repoCounts.get(repoKey) ?? 0;
         if (count < MAX_PER_REPO) {
-          repoCounts.set(key, count + 1);
+          repoCounts.set(repoKey, count + 1);
           diverseIssues.push(issue);
         } else {
           overflowIssues.push(issue);
