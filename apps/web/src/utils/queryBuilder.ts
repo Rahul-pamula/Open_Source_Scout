@@ -220,6 +220,7 @@ export interface RepoDiscoveryQueryOptions {
   minStars?: number;
   customOrgs?: string[];
   contestationMode?: ContestationFilterMode;
+  includeTopic?: boolean;
 }
 
 /**
@@ -256,12 +257,14 @@ export function buildRepoDiscoveryQuery(options?: RepoDiscoveryQueryOptions): st
     parts.push('language:TypeScript');
   }
 
-  // Top framework or domain topic boost when present
-  const focusTerm = classified.frameworks[0] || classified.domains[0];
-  if (focusTerm) {
-    const topicSlug = getTopicSynonyms(focusTerm)[0];
-    if (topicSlug && /^[a-z0-9-]+$/i.test(topicSlug)) {
-      parts.push(`topic:${topicSlug}`);
+  // Top framework or domain topic boost when present (unless explicitly building broad repo fallback)
+  if (options?.includeTopic !== false) {
+    const focusTerm = classified.frameworks[0] || classified.domains[0];
+    if (focusTerm) {
+      const topicSlug = getTopicSynonyms(focusTerm)[0];
+      if (topicSlug && /^[a-z0-9-]+$/i.test(topicSlug)) {
+        parts.push(`topic:${topicSlug}`);
+      }
     }
   }
 
