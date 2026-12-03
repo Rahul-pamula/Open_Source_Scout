@@ -80,16 +80,9 @@ export function useIssueDiscovery({
         focusMode: prefs.focusMode,
         minStars: prefs.minStars,
         customOrgs: prefs.customOrgs,
-        includeTopic: true,
-      });
-      const fallbackRepoQuery = buildRepoDiscoveryQuery({
-        skills: effectiveSkills,
-        experienceLevel: effectiveLevel,
-        focusMode: prefs.focusMode,
-        minStars: prefs.minStars,
-        customOrgs: prefs.customOrgs,
         includeTopic: false,
       });
+      const fallbackRepoQuery = null;
       const issueFilters = buildIssueFiltersForRepoStage({
         experienceLevel: effectiveLevel,
         contestationMode: 'fresh',
