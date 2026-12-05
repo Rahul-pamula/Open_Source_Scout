@@ -46,3 +46,13 @@ You can mark progress yourself when you need to keep your work organized. The ro
 In Merged, expand a contribution and choose **Prepare interview notes** for an outline covering the problem, your changes, trade-offs, tests, and actual results. **Copy notes template** copies the outline with the issue and PR links. Fill it in using your own evidence, then attach an HTTP(S) document link. No AI request or token usage is involved. Check that the linked document's sharing permissions match your intent.
 
 For the underlying state mapping, see [Contribution lifecycle](../reference/contribution-lifecycle.md).
+
+## Add an issue from GitHub
+
+Use **Add issue** in the Mission Control header from any pipeline stage. Paste a GitHub issue URL and choose **Save issue**. GitPick fetches the title and adds the issue to Saved without posting a comment. Pull request links are not accepted; link a PR from an existing contribution instead.
+
+## Auto-claim
+
+Use **Auto-claim** in the same header after scanning Discovery. GitPick suggests up to three open, unassigned issues with no comments, one per repository. Already-tracked issues are excluded. Review the selection and edit your message, then choose **Post requests on GitHub**.
+
+This sends assignment requests; maintainers decide whether to assign you. It uses your GitHub account and no AI. GitPick checks the live issue before each post and sends requests sequentially. If a request fails or its outcome is uncertain, the batch stops. Use **Stop after current request** to cancel the remaining queue; a request already sent cannot be recalled. Check GitHub before retrying an uncertain result. Individual anti-spam limits still apply.

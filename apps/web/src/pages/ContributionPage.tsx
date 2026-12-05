@@ -10,7 +10,6 @@ import {
   Circle,
   GitPullRequest,
   Loader2,
-  Plus,
   RefreshCw,
   Search,
 } from 'lucide-react';
@@ -277,10 +276,6 @@ export function ContributionPage({ stage }: { stage: PipelineStage }) {
   const [sort, setSort] = useState('updated');
   const [group, setGroup] = useState('status');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [adding, setAdding] = useState(false);
-  const [externalUrl, setExternalUrl] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
   const config = pipelineStages[stage];
   const all = ctx.trackedIssues.filter((issue) => pipelineStage(issue) === stage);
   const visible = useMemo(
@@ -301,26 +296,6 @@ export function ContributionPage({ stage }: { stage: PipelineStage }) {
     const key = group === 'repo' ? issue.repo_name || 'Other repositories' : config.label;
     groups.set(key, [...(groups.get(key) || []), issue]);
   }
-  async function addIssue(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    try {
-      const { error: saveError } = await supabase.functions.invoke('tracking', {
-        headers: getGitHubTokenHeaders(),
-        body: { action: 'fetch_and_save', github_url: externalUrl.trim() },
-        signal: AbortSignal.timeout(20000),
-      });
-      if (saveError) throw new Error(await edgeError(saveError));
-      await ctx.fetchPipeline();
-      setAdding(false);
-      setExternalUrl('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save this issue.');
-    } finally {
-      setSaving(false);
-    }
-  }
   return (
     <section className="mt-3 space-y-5" aria-label={`${config.label} contributions`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -331,40 +306,7 @@ export function ContributionPage({ stage }: { stage: PipelineStage }) {
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-500">{config.description}</p>
         </div>
-        {stage === 'saved' && (
-          <button onClick={() => setAdding(!adding)} aria-expanded={adding} className={button}>
-            <Plus size={14} />
-            Add issue
-          </button>
-        )}
       </div>
-      {adding && (
-        <form onSubmit={addIssue} className="rounded-xl border border-zinc-200 bg-white p-4">
-          <label htmlFor="external-issue" className="mb-2 block text-sm font-medium">
-            GitHub issue URL
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <input
-              id="external-issue"
-              type="url"
-              required
-              value={externalUrl}
-              onChange={(e) => setExternalUrl(e.target.value)}
-              placeholder="https://github.com/owner/repo/issues/123"
-              className="min-w-0 flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-sm"
-            />
-            <button disabled={saving} className={button}>
-              {saving ? 'Saving…' : 'Save issue'}
-            </button>
-          </div>
-          <p className="mt-2 text-xs text-zinc-500">Adds to Saved. No comment will be posted.</p>
-          {error && (
-            <p role="alert" className="mt-2 text-sm text-red-700">
-              {error}
-            </p>
-          )}
-        </form>
-      )}
       <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
         <div className="flex flex-wrap items-center gap-3 border-b border-zinc-100 p-4">
           <label className="flex items-center gap-2 rounded-lg border border-zinc-200 px-2.5 py-2 text-xs text-zinc-600">

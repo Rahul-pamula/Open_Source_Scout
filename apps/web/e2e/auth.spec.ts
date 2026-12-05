@@ -35,6 +35,88 @@ async function prepare(page: Page) {
   );
 }
 
+test('external issues can be added from Discovery without posting a comment', async ({ page }) => {
+  await prepare(page);
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
+    route.fulfill({ json: { bio: 'Developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate' } }),
+  );
+  const tasks: Record<string, unknown>[] = [];
+  let saves = 0;
+  let posts = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/engage', (route) => {
+    posts++;
+    return route.fulfill({ json: { data: {} } });
+  });
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/tracking', (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === 'fetch_and_save') {
+      saves++;
+      expect(body.github_url).toBe('https://github.com/example/parser/issues/99');
+      tasks.push({ id: 'external', title: 'External parser issue', external_url: body.github_url,
+        repo_name: 'example/parser', state: 'DISCOVERED', updated_at: new Date().toISOString() });
+      return route.fulfill({ json: { data: tasks[0] } });
+    }
+    return route.fulfill({ json: { data: tasks } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await page.getByRole('button', { name: 'Add issue', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Add GitHub issue' })).toBeVisible();
+  await page.getByRole('textbox', { name: 'GitHub issue URL' }).fill('https://github.com/example/parser/issues/99#issuecomment-123');
+  await page.screenshot({ path: 'test-results/add-external-issue-mobile.png' });
+  await page.getByRole('button', { name: 'Save issue', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/saved$/);
+  await expect(page.getByRole('button', { name: /External parser issue/ })).toBeVisible();
+  expect(saves).toBe(1);
+  expect(posts).toBe(0);
+});
+
+test('auto-claim previews a zero-AI batch and stops after an uncertain request', async ({ page }) => {
+  await prepare(page);
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
+    route.fulfill({ json: { bio: 'Developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate' } }),
+  );
+  const issues = [1, 2, 3].map((number) => ({
+    id: String(number), title: `Fresh issue ${number}`, url: `https://github.com/example/repo-${number}/issues/1`,
+    repoName: `example/repo-${number}`, repoUrl: `https://github.com/example/repo-${number}`,
+    state: 'open', isAssigned: false, commentsCount: 0, body: 'TypeScript parser bug',
+    labels: ['bug'], language: 'TypeScript', createdAt: new Date().toISOString(), repoStars: 500,
+  }));
+  let posts = 0;
+  let ai = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/search', (route) => route.fulfill({ json: { data: issues } }));
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/evaluate', (route) => { ai++; return route.fulfill({ json: {} }); });
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/engage', (route) => {
+    posts++;
+    const body = route.request().postDataJSON();
+    expect(body.draft).toBe('I can reproduce this and add a regression test.');
+    expect(body.require_uncontested).toBe(true);
+    return posts === 1 ? route.fulfill({ json: { data: { commentId: 'fixture' } } })
+      : route.fulfill({ status: 504, json: { error: 'The response could not be confirmed.' } });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await expect(page.getByText('Fresh issue 1', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Auto-claim', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Auto-claim', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(3);
+  expect(posts).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Auto-claim', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Auto-claim', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Your message' }).fill('I can reproduce this and add a regression test.');
+  await page.screenshot({ path: 'test-results/auto-claim-desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await dialog.getByRole('button', { name: 'Post 3 requests on GitHub' }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/auto-claim-mobile.png' });
+  await dialog.getByRole('button', { name: 'Post 3 requests on GitHub' }).click();
+  await expect(dialog.getByText('Comment posted. Waiting for the maintainer.', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('Outcome uncertain. Check GitHub before trying again.', { exact: false })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Back to pipeline' })).toBeVisible();
+  expect(posts).toBe(2);
+  expect(ai).toBe(0);
+});
+
 test('discovery explains expired GitHub access and quota waits without a relaxed-search retry', async ({ page }) => {
   await prepare(page);
   await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
