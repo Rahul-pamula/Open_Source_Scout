@@ -24,6 +24,7 @@ async function prepare(page: Page) {
       json: {
         access_token: accessToken,
         refresh_token: 'browser-test-refresh',
+        provider_token: 'browser-github-fixture',
         token_type: 'bearer',
         expires_in: 3600,
         user,
@@ -73,6 +74,49 @@ test('Settings requires one skill and clearing the bio never restarts onboarding
   await expect(page.getByRole('heading', { name: 'Recommended issues' })).toBeVisible();
   await page.goto('/gitpick/dev/signin/onboard');
   await expect(page).toHaveURL(/\/app\/discovery$/);
+});
+
+test('mobile reopening preserves the GitHub connection after Supabase drops provider_token', async ({ page, browser }) => {
+  await prepare(page);
+  const profile = { bio: 'Developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate' };
+  const issue = { id: 'mobile', title: 'Fresh mobile issue', url: 'https://github.com/example/mobile/issues/1', repoName: 'example/mobile', repoUrl: 'https://github.com/example/mobile', state: 'open', isAssigned: false, commentsCount: 0, body: 'TypeScript bug', labels: ['bug'], language: 'TypeScript', createdAt: new Date().toISOString() };
+  async function responses(target: Page) {
+    await target.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) => route.fulfill({ json: profile }));
+    await target.route('https://gitpick-browser-test.supabase.co/functions/v1/**', (route) => {
+      if (route.request().url().endsWith('/search')) {
+        expect(route.request().headers()['x-github-token']).toBe('browser-github-fixture');
+        return route.fulfill({ json: { data: [issue] } });
+      }
+      return route.fulfill({ json: { data: [] } });
+    });
+  }
+  await responses(page);
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await expect(page.getByText('Fresh mobile issue', { exact: true })).toBeVisible();
+  const state = await page.context().storageState();
+  for (const origin of state.origins) {
+    for (const item of origin.localStorage) {
+      if (item.name === 'sb-gitpick-browser-test-auth-token') {
+        const refreshed = JSON.parse(item.value);
+        delete refreshed.provider_token;
+        item.value = JSON.stringify(refreshed);
+      }
+    }
+  }
+  // A new context restores durable storage only: no sessionStorage or JS memory survives.
+  const reopened = await browser.newContext({ storageState: state, viewport: { width: 390, height: 844 }, isMobile: true });
+  try {
+    const mobile = await reopened.newPage();
+    await responses(mobile);
+    await mobile.goto(new URL('/gitpick/dev/app/discovery', page.url()).href);
+    await expect(mobile.getByText('Fresh mobile issue', { exact: true })).toBeVisible();
+    await expect(mobile.getByRole('button', { name: 'Reconnect GitHub', exact: true })).toHaveCount(0);
+    await mobile.reload();
+    await expect(mobile.getByText('Fresh mobile issue', { exact: true })).toBeVisible();
+    await mobile.getByRole('button', { name: 'Scan Now' }).click();
+    await expect(mobile.getByRole('button', { name: 'Scan Now' })).toBeEnabled();
+    await mobile.screenshot({ path: 'test-results/mobile-github-session-restored.png' });
+  } finally { await reopened.close(); }
 });
 
 test('a returning profile with no skills can add one custom skill without repeating setup', async ({ page }) => {
@@ -230,6 +274,13 @@ test('discovery explains expired GitHub access and quota waits without a relaxed
     route.fulfill({ json: { bio: 'Developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate' } }),
   );
   let searches = 0;
+  let reconnects = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/auth/v1/authorize**', (route) => {
+    reconnects++;
+    const target = new URL(route.request().url()).searchParams.get('redirect_to');
+    expect(target).toBe(new URL('/gitpick/dev/?auth_callback=1', page.url()).href);
+    return route.fulfill({ status: 302, headers: { location: `${target}&code=reconnected` } });
+  });
   await page.route('https://gitpick-browser-test.supabase.co/functions/v1/search', (route) => {
     searches++;
     return route.fulfill({ status: searches === 1 ? 401 : 429, json: { error: searches === 1
@@ -237,10 +288,16 @@ test('discovery explains expired GitHub access and quota waits without a relaxed
       : 'GitHub has temporarily limited your account. Try again in 2 minutes.' } });
   });
   await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
-  await expect(page.getByText('Unauthorized: Reconnect GitHub to continue with your own account.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Your GitHub connection needs to be renewed');
+  await expect(page.getByRole('button', { name: 'Scan Now' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Reset Threshold to 0%' })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/mobile-github-reconnect.png' });
   expect(searches).toBe(1);
-  await page.getByRole('button', { name: 'Scan Now' }).click();
+  await page.getByRole('button', { name: 'Reconnect GitHub', exact: true }).click();
   await expect(page.getByText('GitHub has temporarily limited your account. Try again in 2 minutes.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reconnect GitHub', exact: true })).toHaveCount(0);
+  expect(reconnects).toBe(1);
   expect(searches).toBe(2);
 });
 

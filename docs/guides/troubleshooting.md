@@ -10,7 +10,7 @@ Initial setup appears only when your account has no saved profile. Clearing your
 
 ## GitHub asks me to reconnect
 
-Your Supabase session and your GitHub access token have different lifetimes. Sign out and sign in again with the same GitHub account to refresh access. GitPick verifies that the token belongs to your sign-in identity before posting or verifying contributions.
+Your Supabase session and your GitHub access token have different lifetimes. GitPick preserves the GitHub connection across normal session refreshes and mobile tab reopening. If the token is missing, expired, or revoked, use **Reconnect GitHub** in Discovery with the same account; your saved profile and issues remain intact. Clearing browser storage or using private browsing can require reconnecting. GitPick verifies that the token belongs to your sign-in identity before posting or verifying contributions.
 
 ## A comment request failed or timed out
 

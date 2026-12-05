@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 import { Search } from 'lucide-react';
 import type { MissionControlContextType } from './MissionControlContext';
 import { IssueCard, IssueCardSkeleton } from '../components/IssueCard';
@@ -8,6 +9,19 @@ export type SortOption = 'relevance' | 'recency' | 'competition';
 
 export function DiscoveryPage() {
   const ctx = useOutletContext<MissionControlContextType>();
+  const { signInWithGithub } = useAuth();
+  const [reconnecting, setReconnecting] = useState(false);
+  const [reconnectError, setReconnectError] = useState<string | null>(null);
+  async function reconnect() {
+    setReconnecting(true);
+    setReconnectError(null);
+    try {
+      await signInWithGithub();
+    } catch {
+      setReconnectError('Could not open GitHub. Please try again.');
+      setReconnecting(false);
+    }
+  }
   const [sortBy, setSortBy] = useState<SortOption>('relevance');
   const [minScoreThreshold, setMinScoreThreshold] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -94,7 +108,7 @@ export function DiscoveryPage() {
           )}
           <button
             onClick={ctx.handleDiscover}
-            disabled={ctx.isDiscovering}
+            disabled={ctx.isDiscovering || ctx.discoveryNeedsReconnect}
             className="text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-1.5 rounded-lg shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
           >
             {ctx.isDiscovering ? 'Scanning...' : 'Scan Now'}
@@ -105,9 +119,26 @@ export function DiscoveryPage() {
       {ctx.discoveryError && (
         <div
           role="alert"
-          className="bg-red-50 border border-red-200 rounded-xl text-red-700 p-4 font-mono text-xs sm:text-sm shadow-xs"
+          className="bg-red-50 border border-red-200 rounded-xl text-red-700 p-4 text-sm leading-6 shadow-xs"
         >
-          {ctx.discoveryError}
+          {ctx.discoveryNeedsReconnect ? (
+            <div className="space-y-3">
+              <p>
+                Your GitHub connection needs to be renewed. Your saved issues and profile are still
+                here.
+              </p>
+              <button
+                onClick={() => void reconnect()}
+                disabled={reconnecting}
+                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              >
+                {reconnecting ? 'Opening GitHub…' : 'Reconnect GitHub'}
+              </button>
+              {reconnectError && <p>{reconnectError}</p>}
+            </div>
+          ) : (
+            ctx.discoveryError
+          )}
         </div>
       )}
 
@@ -117,7 +148,8 @@ export function DiscoveryPage() {
             <IssueCardSkeleton key={i} />
           ))}
         </div>
-      ) : ctx.scoutedIssues.length === 0 && !ctx.discoveryError ? (
+      ) : ctx.scoutedIssues.length === 0 && ctx.discoveryError ? null : ctx.scoutedIssues.length ===
+        0 ? (
         <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center flex flex-col items-center shadow-sm">
           <p className="text-zinc-500 text-sm mb-4">
             No issues discovered yet. Run a scan to find issues matched to your profile.

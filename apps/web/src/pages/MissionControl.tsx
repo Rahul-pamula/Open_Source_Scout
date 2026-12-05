@@ -86,6 +86,7 @@ export function MissionControl() {
     isDiscovering,
     discoveryStatus,
     discoveryError,
+    discoveryNeedsReconnect,
     lastScanTime,
     activeQueryTelemetry,
     handleDiscover,
@@ -160,7 +161,7 @@ export function MissionControl() {
 
     try {
       const { data, error } = await supabase.functions.invoke('sync', {
-        headers: getGitHubTokenHeaders(session),
+        headers: getGitHubTokenHeaders(),
         body: {},
         signal: AbortSignal.timeout(55000),
       });
@@ -432,6 +433,7 @@ export function MissionControl() {
     isDiscovering,
     discoveryStatus,
     discoveryError,
+    discoveryNeedsReconnect,
     lastScanTime,
     handleDiscover,
     trackedIssues,
