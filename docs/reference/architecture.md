@@ -2,14 +2,13 @@
 
 GitPick has a static React application on GitHub Pages and a Supabase backend. The optional local MCP package runs independently on the developer’s computer.
 
-```mermaid
-flowchart LR
-    Browser[React on GitHub Pages] --> Auth[Supabase Auth]
-    Browser --> Edge[Authenticated Edge Functions]
-    Edge --> DB[PostgreSQL with ownership policies]
-    Edge --> GitHub[GitHub API]
-    Edge --> AI[Optional AI provider]
-```
+| Layer               | Owns                                                               | Calls                                          |
+| ------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| React application   | Navigation, profile preferences, comparison and contribution UI    | Supabase Auth and authenticated Edge Functions |
+| Supabase Auth       | Sessions and GitHub sign-in identity                               | GitHub OAuth                                   |
+| Edge Functions      | Input validation, identity checks, external requests, and recovery | PostgreSQL, GitHub, optional AI provider       |
+| PostgreSQL          | Owned records, atomic reservations, state transitions, and quotas  | No browser-held service credentials            |
+| Local MCP companion | Repository tools and local execution state                         | Local Git worktrees and supported IDE clients  |
 
 ## Frontend
 
@@ -30,3 +29,13 @@ Each user-facing Edge Function verifies the Supabase session. Posting and contri
 ## Deployment
 
 Dev and Prod have separate Supabase projects and Pages paths. Frontend and backend releases have separate tags. Deploy and verify Dev before merging; production tags must originate from main. GitHub Pages remains the only frontend host.
+
+## Failure boundaries
+
+A Supabase session can outlive a GitHub provider token. Reconnecting GitHub refreshes external access; it should not erase saved work. A profile request failure is a retryable error, not evidence that onboarding was never completed.
+
+GitHub and PostgreSQL cannot share a transaction. A durable reservation prevents a blind repost when the response is lost. Recovery requires request evidence; it does not infer success from a generic comment or an issue being closed.
+
+The browser caches discovery separately by account and environment. Pages deployments replace the entry document and reference versioned JavaScript assets. Existing tabs keep their loaded code until reloaded.
+
+See [API contracts](api.md), [Database ownership](database.md), and [Contribution lifecycle](contribution-lifecycle.md) for the corresponding implementation boundaries.

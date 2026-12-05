@@ -4,7 +4,7 @@ The hosted React application provides GitHub sign-in, issue discovery, contribut
 
 ## Development
 
-Run `npm ci` from the repository root. Copy `.env.example` to `.env.local`, then configure the Dev project URL and public anon key. Never put a service credential in a `VITE_` variable.
+Run `npm ci` from the repository root. Copy `apps/web/.env.example` to the repository-root `.env.local`, then configure the Dev project URL and public anon key. Never put a service credential in a `VITE_` variable.
 
 ```bash
 npm --prefix apps/web run dev
@@ -22,6 +22,6 @@ Run these commands from the repository root. Browser tests expect a Dev-path bui
 - `pages/MissionControl.tsx`: shared pipeline state and actions.
 - `pages/ContributionPage.tsx`: compact contribution lists and expandable details.
 - `components/DossierPanel.tsx`: issue facts and reviewed comment submission.
-- `pages/Docs.tsx` and `content/user-guide`: documentation published with the app.
+- `pages/Docs.tsx`, `lib/documentation.ts`, and the root `docs/` directory: documentation published with the app.
 
 See the [engineering index](../../docs/README.md) for API, database, security, and release details. Use [CONTRIBUTING.md](../../CONTRIBUTING.md) for the Dev → PR → production workflow.

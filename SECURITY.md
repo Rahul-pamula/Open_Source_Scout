@@ -1,27 +1,15 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+GitPick provides a hosted browser application with Supabase services. Self-hosted backends and the local MCP companion are optional and have separate operational responsibilities.
 
-Because of the Bring-Your-Own-Backend (BYOB) architecture, each user runs their own decentralized instance of Open Source Scout (Supabase + Edge Functions). Security patches are delivered to the main branch and distributed via updates to the setup CLI.
+## Supported code
 
-We currently only support security updates for the latest major version.
+Security fixes are maintained on the current `main` branch and released through Dev verification and production tags. Self-hosted operators must apply compatible application updates and database migrations. Local companion users must update their installed package separately.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
+## Report a vulnerability
 
-## Reporting a Vulnerability
+Use the repository's **Security → Report a vulnerability** action when private reporting is available. Do not open a public issue containing exploit details, tokens, user data, or service credentials. If private reporting is unavailable, ask the maintainer for a private reporting channel without disclosing sensitive details.
 
-We take the security of Open Source Scout seriously. Since this project manages personal access tokens and database deployments, any vulnerability affecting auth or data isolation is critical.
+Include affected versions or commits, the environment, reproduction steps with redacted examples, and the expected security boundary. Authentication bypass, cross-user access, unsafe external writes, and local code-execution boundaries are particularly relevant.
 
-If you discover a security vulnerability, please **DO NOT open a public issue.**
-
-Instead, please report it privately:
-
-1. Go to the **Security** tab of this repository on GitHub.
-2. Click **Report a vulnerability** to open a private advisory.
-3. Provide detailed steps to reproduce the issue.
-
-We will acknowledge receipt of your vulnerability report within 48 hours and strive to send you regular updates about our progress.
-
-Thank you for helping keep Scout safe!
+For implemented protections and known boundaries, read the [security model](docs/reference/security.md).
