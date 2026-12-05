@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-_kHiel3U.js";import{E as t}from"./index-43WIQU1o.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`assigned`})}export{r as AssignedPage};
