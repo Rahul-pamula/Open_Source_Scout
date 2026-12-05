@@ -14,11 +14,11 @@ Discovery helps you compare opportunities before investing in a repository. Keep
 
 Results contain at most two issues from one repository so a single project does not dominate the list. Adjust sorting and the minimum score to narrow your shortlist.
 
-## Understand relevance and AI analysis
+## Understand relevance
 
 The relevance score is a heuristic using language, technologies, recency, competition, and difficulty. It is not a probability of acceptance or a maintainer endorsement.
 
-Optional AI analysis is a separate explanation. It can help you understand the task, but may miss repository context or become unavailable when quota is exhausted. Check the source material before relying on it.
+Read the description and discussion on GitHub using **View Issue**. The request panel contains a link back to that discussion and one editable message; it does not duplicate the description, request an AI analysis, or generate interview notes.
 
 ## Read before requesting
 
@@ -32,7 +32,7 @@ A zero-comment badge describes the last fetched state. Another contributor may h
 
 ## Save a shortlist
 
-**Save** keeps an issue privately. **Claim This Issue** opens the details and message review flow. Nothing is posted until you submit the reviewed comment.
+**Save** keeps an issue privately. **Claim This Issue** opens the details and message review flow. Your saved custom message is prefilled when enabled; otherwise, you start with a short expression of interest. Edit it and choose **Post comment on GitHub** to submit. Opening details or editing a message never posts anything.
 
 A good request explains your understanding, proposes a small first step, and asks whether the issue is available. Follow the project's instructions when they differ from this general workflow.
 

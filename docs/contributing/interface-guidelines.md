@@ -22,6 +22,8 @@ Use a single stage classifier for badges, counts, and filtered rows. An uncertai
 - **Drop issue** retains a contribution for restoration.
 - Manual progress must remain distinguishable from verified GitHub state.
 
+The request panel contains the issue title, a GitHub discussion link, and one editable public comment. Do not duplicate the GitHub description or invoke AI on open. Interview preparation belongs only in an expanded Merged row, behind an explicit disclosure, and uses a free notes outline rather than generated achievement claims.
+
 Give each view a clear next action. Keep irreversible or public actions explicit, and preserve recoverable state when a request fails.
 
 ## Cover the full interaction

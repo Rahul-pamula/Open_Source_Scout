@@ -43,6 +43,6 @@ You can mark progress yourself when you need to keep your work organized. The ro
 
 **Drop issue** retains the record in Dropped. **Restore to saved** brings it back to your shortlist without submitting another comment.
 
-In Merged, attach an HTTP(S) notes link describing the problem, your contribution, tests, and trade-offs. Check that the linked document's sharing permissions match your intent.
+In Merged, expand a contribution and choose **Prepare interview notes** for an outline covering the problem, your changes, trade-offs, tests, and actual results. **Copy notes template** copies the outline with the issue and PR links. Fill it in using your own evidence, then attach an HTTP(S) document link. No AI request or token usage is involved. Check that the linked document's sharing permissions match your intent.
 
 For the underlying state mapping, see [Contribution lifecycle](../reference/contribution-lifecycle.md).

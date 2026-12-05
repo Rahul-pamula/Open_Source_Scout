@@ -162,7 +162,11 @@ test('compact pipeline keeps details on demand and persists stage changes across
   await expect(
     page.getByRole('button', { name: /Document the contribution workflow/ }),
   ).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Contribution notes URL' })).toHaveCount(0);
+  await expect(page.getByText('Prepare interview notes')).toHaveCount(0);
+  await page.getByRole('button', { name: /Document the contribution workflow/ }).click();
+  await page.getByText('Prepare interview notes', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Copy notes template' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/merged-interview-notes.png', fullPage: true });
   await page.screenshot({
     path: 'test-results/pipeline-desktop.png',
     fullPage: true,
@@ -226,8 +230,10 @@ test('a saved custom comment is reviewed before an explicit submission', async (
   };
   let posted = 0;
   let postedDraft = '';
+  let evaluations = 0;
   await page.route('https://gitpick-browser-test.supabase.co/functions/v1/**', (route) => {
     const body = route.request().postDataJSON();
+    if (route.request().url().endsWith('/evaluate')) evaluations++;
     if (route.request().url().endsWith('/engage')) {
       posted++;
       postedDraft = body.draft;
@@ -260,10 +266,25 @@ test('a saved custom comment is reviewed before an explicit submission', async (
     'I would like to contribute a parser fix.',
   );
   expect(posted).toBe(0);
+  expect(evaluations).toBe(0);
+  await expect(page.getByText('Issue description')).toHaveCount(0);
+  await expect(page.getByText('Please improve errors.')).toHaveCount(0);
+  await expect(
+    page.getByText(/SCOUT AI ANALYSIS|INTERVIEW DEFENSE|Request Assignment|Express Interest/),
+  ).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/issue-request-desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Post comment on GitHub' })).toBeInViewport();
+  await page.screenshot({ path: 'test-results/issue-request-mobile.png' });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review & request' })).toBeFocused();
+  await page.getByRole('button', { name: 'Review & request' }).click();
   await page
     .getByRole('textbox', { name: 'Comment Draft Editor' })
     .fill('Reviewed and edited request.');
-  await page.getByRole('button', { name: 'Claim Issue', exact: true }).click();
+  await page.getByRole('button', { name: 'Post comment on GitHub', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Comment Posted' })).toBeVisible();
   expect(posted).toBe(1);
   expect(postedDraft).toBe('Reviewed and edited request.');

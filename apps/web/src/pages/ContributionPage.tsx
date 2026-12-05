@@ -22,6 +22,7 @@ import {
   safeWebUrl,
   type PipelineStage,
 } from '../utils/pipelineStage';
+import { InterviewPreparation } from '../components/InterviewPreparation';
 import { EditableInterviewNotesBlock } from '../components/EditableInterviewNotesBlock';
 import { supabase, getGitHubTokenHeaders } from '../services/supabase';
 import { edgeError } from '../services/edgeError';
@@ -140,7 +141,7 @@ function ContributionRow({ issue, ctx }: { issue: Task; ctx: MissionControlConte
             <p className="mb-4 max-w-2xl text-sm leading-6 text-zinc-600">
               {uncertain
                 ? 'The comment request has an uncertain outcome. Check GitHub to recover it safely before posting again.'
-                : 'This issue is on your shortlist. Open the issue details to review the conversation and send a request when you are ready.'}
+                : 'Read the conversation on GitHub, then review your message and send a request when you are ready.'}
             </p>
           )}
           {issue.description && (
@@ -250,6 +251,7 @@ function ContributionRow({ issue, ctx }: { issue: Task; ctx: MissionControlConte
           )}
           {stage === 'merged' && (
             <div className="mt-5 max-w-xl">
+              <InterviewPreparation issue={issue} />
               <p className="mb-2 text-xs font-medium text-zinc-700">Contribution notes</p>
               <EditableInterviewNotesBlock
                 initialUrl={issue.interview_notes_url}
