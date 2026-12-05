@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-Br513uCs.js";import{E as t}from"./index-DUwv1CbJ.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`merged`})}export{r as MergedPage};
