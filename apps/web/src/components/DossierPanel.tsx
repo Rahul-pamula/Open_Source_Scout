@@ -114,6 +114,11 @@ export function DossierPanel({ owner, repo, number, onClose, onUpdated }: Dossie
         setGithubError(null);
         setAiError(null);
         setTask(null);
+        const preferredDraft = userProfile?.custom_comment_enabled
+          ? userProfile.custom_comment_text?.trim()
+          : '';
+        setDraftText(preferredDraft || '');
+        setDraftState(preferredDraft ? 'READY' : 'IDLE');
 
         // 1. Fetch GitHub Facts
         setLoadingStep('Fetching GitHub facts...');

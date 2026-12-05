@@ -17,7 +17,7 @@ GitPick should make it clear what is saved, what was posted, what a maintainer a
 
 Before Dev deployment, the candidate migration was executed inside rollback transactions against both live projects. Production reconciliation preserved all 54 unique issues and retained 47 original legacy rows. Database tests cover owner access, cross-user denial, service-only confirmation, duplicate/rate limits, AI quotas, and atomic review/drop/restore.
 
-The frontend checks include 160 unit tests (after retiring tests for unused workspace/vault helpers), 15 React/service tests, typechecking, and a production build. Four browser tests exercise auth recovery, compact pipeline navigation and stage movement, mobile width, keyboard expansion, and documentation navigation. Browser backend responses are intercepted; they do not replace live API checks or real GitHub consent.
+The frontend checks include 160 unit tests (after retiring tests for unused workspace/vault helpers), 15 React/service tests, typechecking, and a production build. Six browser tests exercise auth recovery, compact pipeline navigation and stage movement, mobile width, keyboard expansion, and documentation navigation, hosted setup guidance, and explicit custom-draft submission. Browser backend responses are intercepted; they do not replace live API checks or real GitHub consent.
 
 The documentation route’s compressed JavaScript decreased from approximately 126 KB to 53 KB after removing unused syntax-highlighting and raw-HTML dependencies. This is a bundle-size measurement, not an authenticated latency claim.
 
@@ -32,3 +32,7 @@ Backend checks include typechecking all Edge Functions and tests for URL validat
 - Lint passes with existing warnings. Dependency audit retains two moderate development-tool advisories and one low advisory; no high or critical advisories were reported.
 - Optional MCP security and packaging work remains separate from the browser release. Worktrees are not a complete OS sandbox.
 - Archived user data is preserved; retention and permanent deletion require a separate policy.
+
+## Live Dev checks
+
+The Dev release passed real-session API checks with a temporary account, including saves with the same issue number in different repositories, review/merge/drop/restore, private quota/telemetry denial, and server-only reservation permissions. The account and fixtures were deleted afterward. Three warm pipeline requests took 513–924 ms; the initial request took about 3 seconds. These are a small sample, not a latency service-level objective.

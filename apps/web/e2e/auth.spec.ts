@@ -163,7 +163,11 @@ test('compact pipeline keeps details on demand and persists stage changes across
     page.getByRole('button', { name: /Document the contribution workflow/ }),
   ).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Contribution notes URL' })).toHaveCount(0);
-  await page.screenshot({ path: 'test-results/pipeline-desktop.png', fullPage: true, animations: 'disabled' });
+  await page.screenshot({
+    path: 'test-results/pipeline-desktop.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
 });
 
 test('documentation opens correctly on Pages paths and supports mobile search navigation', async ({
@@ -182,4 +186,87 @@ test('documentation opens correctly on Pages paths and supports mobile search na
     .click();
   await expect(page.getByRole('heading', { name: 'Manage your contributions' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('public setup directs users to the maintained BYOB guide without collecting secrets', async ({
+  page,
+}) => {
+  await page.goto('/gitpick/dev/');
+  await expect(
+    page.getByRole('heading', { name: 'Hosted for you. BYOB when you need it.' }),
+  ).toBeVisible();
+  await expect(page.getByText('100% Decentralized.')).toHaveCount(0);
+  await page.goto('/gitpick/dev/setup');
+  await expect(page.getByRole('heading', { name: 'Connect your own backend' })).toBeVisible();
+  await expect(page.getByText('Key Scratchpad')).toHaveCount(0);
+});
+
+test('a saved custom comment is reviewed before an explicit submission', async ({ page }) => {
+  await prepare(page);
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
+    route.fulfill({
+      json: {
+        bio: 'TypeScript developer',
+        github_handle: 'alice',
+        skills: ['typescript'],
+        experience_level: 'Intermediate',
+        custom_comment_enabled: true,
+        custom_comment_text: 'I would like to contribute a parser fix.',
+      },
+    }),
+  );
+  const issue = {
+    id: 'custom',
+    url: 'https://github.com/example/parser/issues/1',
+    title: 'Improve parser messages',
+    repoName: 'example/parser',
+    labels: [],
+    body: 'Please improve errors.',
+    state: 'open',
+    isAssigned: false,
+    createdAt: '2026-12-05T00:00:00Z',
+  };
+  let posted = 0;
+  let postedDraft = '';
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/**', (route) => {
+    const body = route.request().postDataJSON();
+    if (route.request().url().endsWith('/engage')) {
+      posted++;
+      postedDraft = body.draft;
+      return route.fulfill({ json: { data: { commentId: 'mock-only', trackingPending: false } } });
+    }
+    if (route.request().url().endsWith('/tracking'))
+      return route.fulfill({
+        json: {
+          data: [
+            {
+              id: 'saved',
+              title: issue.title,
+              external_url: issue.url,
+              repo_name: issue.repoName,
+              state: posted ? 'ENGAGED' : 'DISCOVERED',
+              updated_at: issue.createdAt,
+            },
+          ],
+        },
+      });
+    if (body.action === 'get_issue') return route.fulfill({ json: { data: issue } });
+    return route.fulfill({ json: { data: null } });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=custom-draft-test');
+  await page.getByRole('link', { name: /^Saved/ }).click();
+  await page.getByRole('button', { name: /Improve parser messages/ }).click();
+  await page.getByRole('button', { name: 'Review & request' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Comment Draft Editor' })).toHaveValue(
+    'I would like to contribute a parser fix.',
+  );
+  expect(posted).toBe(0);
+  await page
+    .getByRole('textbox', { name: 'Comment Draft Editor' })
+    .fill('Reviewed and edited request.');
+  await page.getByRole('button', { name: 'Claim Issue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Comment Posted' })).toBeVisible();
+  expect(posted).toBe(1);
+  expect(postedDraft).toBe('Reviewed and edited request.');
 });

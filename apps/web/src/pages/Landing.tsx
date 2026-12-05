@@ -31,7 +31,7 @@ const McpAnimation = () => {
           <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
         </div>
         <div className="text-zinc-500 text-[10px] ml-4 flex-1 text-center font-sans tracking-wide">
-          IDE Terminal — 10x AI Model Execution via Scout MCP
+          IDE Terminal — Optional local execution via MCP
         </div>
       </div>
 
@@ -308,7 +308,7 @@ export function Landing() {
                 className="inline-flex items-center gap-1 font-semibold text-zinc-700 hover:text-zinc-900 underline underline-offset-2"
               >
                 <Server size={12} />
-                Local Scout MCP Setup
+                Optional MCP Setup
               </Link>
             </div>
           </div>
@@ -344,15 +344,14 @@ export function Landing() {
           <div className="flex flex-col min-w-0">
             <div className="mb-8 min-h-[140px]">
               <h3 className="text-emerald-600 font-mono text-xs tracking-widest uppercase mb-3 font-bold">
-                Part 1: The Cloud Dashboard
+                Your contribution workspace
               </h3>
               <h2 className="text-3xl font-black text-zinc-900 tracking-tight mb-4">
                 Mission Control Pipeline.
               </h2>
               <p className="text-zinc-500 text-sm leading-relaxed md:text-base">
-                Stop guessing where your contributions are. Scout organizes every issue into a
-                clean, automated Kanban flow from discovery to merge—including dropping issues that
-                aren't a fit.
+                Keep your shortlist, requests, and pull requests in one place. Compact rows show
+                what needs attention, with details and actions available when you open an issue.
               </p>
             </div>
             <div className="flex-1 w-full relative">
@@ -368,15 +367,14 @@ export function Landing() {
           <div className="flex flex-col min-w-0">
             <div className="mb-8 min-h-[140px]">
               <h3 className="text-indigo-600 font-mono text-xs tracking-widest uppercase mb-3 font-bold">
-                Part 2: The AI Pivot
+                Optional local companion
               </h3>
               <h2 className="text-3xl font-black text-zinc-900 tracking-tight mb-4">
                 Local MCP Harness.
               </h2>
               <p className="text-zinc-500 text-sm leading-relaxed md:text-base">
-                An invisible local orchestrator for the AI era. Provisions isolated git worktrees,
-                manages contextual memory, and safely executes code in your IDE to solve the manual
-                copy-paste problem.
+                Use the optional MCP companion to prepare Git worktrees and run repository tools
+                from your IDE. The browser workflow works without it.
               </p>
             </div>
             <div className="flex-1 w-full relative">
@@ -400,7 +398,7 @@ export function Landing() {
               </h2>
               <p className="text-zinc-600 leading-relaxed mb-6">
                 Developers waste hours scrolling through irrelevant GitHub issues, guessing
-                difficulty, and checking if issues are already claimed. Scout 2.0 replaces this
+                difficulty, and checking if issues are already claimed. GitPick replaces this
                 friction with a focused Mission Control pipeline.
               </p>
               <div className="flex flex-col gap-3 font-mono text-sm text-zinc-600">
@@ -436,18 +434,18 @@ export function Landing() {
         <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
           <div>
             <h2 className="text-3xl font-black text-white tracking-tight mb-4">
-              100% Decentralized.
+              Hosted for you. BYOB when you need it.
             </h2>
             <p className="text-zinc-400 leading-relaxed mb-6">
-              Scout 2.0 doesn't route your data through a shared server. You own the backend, the
-              API keys, and the GitHub connection. The hosted frontend connects directly to your
-              personal infrastructure.
+              Start with the hosted GitPick backend by signing in with GitHub. If you prefer to
+              operate your own infrastructure, connect your own Supabase project through the
+              optional Bring Your Own Backend flow.
             </p>
             <div className="flex flex-col gap-4 mt-8">
               <div className="flex gap-4 items-start">
                 <Database className="text-emerald-400 mt-1 shrink-0" size={20} />
                 <div>
-                  <div className="text-white font-bold">Your Supabase</div>
+                  <div className="text-white font-bold">Supabase database</div>
                   <div className="text-zinc-500 text-sm">
                     State, configuration, and rate limits.
                   </div>
@@ -456,7 +454,7 @@ export function Landing() {
               <div className="flex gap-4 items-start">
                 <Layers className="text-blue-400 mt-1 shrink-0" />
                 <div>
-                  <div className="text-white font-bold">Your Edge Functions</div>
+                  <div className="text-white font-bold">Authenticated API</div>
                   <div className="text-zinc-500 text-sm">
                     Secure execution and GitHub integration.
                   </div>
@@ -465,9 +463,9 @@ export function Landing() {
               <div className="flex gap-4 items-start">
                 <Terminal className="text-zinc-400 mt-1 shrink-0" />
                 <div>
-                  <div className="text-white font-bold">Your API Keys</div>
+                  <div className="text-white font-bold">User-owned GitHub access</div>
                   <div className="text-zinc-500 text-sm">
-                    Groq and GitHub keys stay in your vault.
+                    Comments use your GitHub token. Service keys stay on the backend.
                   </div>
                 </div>
               </div>
@@ -480,11 +478,11 @@ export function Landing() {
               <span className="text-zinc-600">----→</span>
             </div>
             <div className="flex items-center justify-between mb-2">
-              <span className="ml-4 text-emerald-400">Your Supabase DB</span>
+              <span className="ml-4 text-emerald-400">Supabase database DB</span>
               <span className="text-zinc-600">----→</span>
             </div>
             <div className="flex items-center justify-between mb-2">
-              <span className="ml-8 text-blue-400">Your Edge Functions</span>
+              <span className="ml-8 text-blue-400">Authenticated API</span>
               <span className="text-zinc-600">----→</span>
             </div>
             <div className="flex items-center justify-between">
@@ -494,56 +492,47 @@ export function Landing() {
         </div>
       </div>
 
-      {/* Setup Reality */}
-      <div className="max-w-6xl w-full px-6 mb-24 relative z-10 text-center">
-        <h2 className="text-3xl font-black text-zinc-900 tracking-tight mb-4">
-          Setup takes a few minutes.
+      <section className="max-w-6xl w-full px-6 mb-24 relative z-10 text-center">
+        <h2 className="text-3xl font-semibold text-zinc-900 tracking-tight mb-4">
+          From sign-in to your first contribution.
         </h2>
-        <p className="text-zinc-600 leading-relaxed max-w-2xl mx-auto mb-12">
-          Because the infrastructure belongs to you, Scout 2.0 requires several credentials. We
-          don't hide the complexity, we structure it into a clear onboarding journey.
+        <p className="text-zinc-600 leading-relaxed max-w-2xl mx-auto mb-10">
+          Use the hosted application with your GitHub account. No deployment or API keys are needed
+          to get started.
         </p>
-
         <div className="grid md:grid-cols-3 gap-6 text-left">
-          <div className="bg-white border border-zinc-200 p-6 shadow-sm">
-            <h3 className="font-bold text-zinc-900 mb-2">1. Bring your keys</h3>
-            <p className="text-sm text-zinc-600 mb-4">
-              You'll need a free Supabase account, a GitHub Personal Access Token, and a Groq API
-              key.
-            </p>
-          </div>
-          <div className="bg-white border border-zinc-200 p-6 shadow-sm">
-            <h3 className="font-bold text-zinc-900 mb-2">2. Run the CLI</h3>
-            <div className="bg-zinc-100 p-2 font-mono text-xs rounded mb-4 border border-zinc-200">
-              npx open-source-scout setup
+          {[
+            ['1. Sign in', 'Connect GitHub and add your languages, experience, and interests.'],
+            [
+              '2. Find your issue',
+              'Compare recommendations and save promising issues to your private shortlist.',
+            ],
+            [
+              '3. Contribute',
+              'Review your request, wait for assignment, and follow your PR through review and merge.',
+            ],
+          ].map(([heading, body]) => (
+            <div key={heading} className="rounded-xl bg-white border border-zinc-200 p-6">
+              <h3 className="font-semibold text-zinc-900 mb-2">{heading}</h3>
+              <p className="text-sm leading-6 text-zinc-600">{body}</p>
             </div>
-            <p className="text-sm text-zinc-600">
-              The CLI securely deploys the database schema and edge functions to your Supabase
-              project.
-            </p>
-          </div>
-          <div className="bg-white border border-zinc-200 p-6 shadow-sm">
-            <h3 className="font-bold text-zinc-900 mb-2">3. Connect</h3>
-            <p className="text-sm text-zinc-600 mb-4">
-              Open the hosted frontend, paste your Supabase connection URL, and sign in.
-            </p>
-          </div>
+          ))}
         </div>
-      </div>
+      </section>
 
       {/* MCP Setup Guide */}
       <div className="max-w-6xl w-full px-6 mb-24 relative z-10 text-center">
         <div className="inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 font-mono text-xs font-bold mb-6">
           <Server size={14} />
-          SCOUT v2 LOCAL ENGINE
+          OPTIONAL LOCAL MCP
         </div>
         <h2 className="text-3xl font-black text-zinc-900 tracking-tight mb-4">
-          Execute safely with MCP.
+          Connect your IDE with MCP.
         </h2>
         <p className="text-zinc-600 leading-relaxed max-w-2xl mx-auto mb-12">
-          Don't give your AI raw shell access. Connect your IDE via the Model Context Protocol to
-          execute code in isolated Git worktrees with enforced boundaries. Here is the setup guide
-          for your favorite AI assistants.
+          Connect a compatible IDE agent to repository tools and isolated Git worktrees. Repository
+          commands still run on your machine: use a disposable environment for untrusted code. The
+          companion is optional.
         </p>
 
         <div className="max-w-2xl mx-auto text-left">

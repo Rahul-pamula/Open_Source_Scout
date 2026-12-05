@@ -70,8 +70,8 @@ I am using [REPLACE WITH YOUR IDE — e.g. Cursor, VS Code + Cline, Claude Deskt
       <div className="max-w-4xl w-full mx-auto px-4 pb-12">
         <h1 className="text-3xl font-black text-zinc-900 tracking-tight mb-2">MCP Setup</h1>
         <p className="text-zinc-600 mb-8 text-sm">
-          Integrate Scout with your IDE via the Model Context Protocol (MCP). Works with Cursor,
-          Cline, Claude Desktop, Windsurf, and any MCP-compatible assistant.
+          Connect the optional GitPick companion with your IDE via MCP. Works with Cursor, Cline,
+          Claude Desktop, Windsurf, and any MCP-compatible assistant.
         </p>
 
         <div className="space-y-6">

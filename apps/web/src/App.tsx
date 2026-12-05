@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { hasSupabaseConfig } from './services/supabase';
 import { SessionError, SessionLoading } from './components/SessionStatus';
 
-const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
 const MissionControl = lazy(() =>
   import('./pages/MissionControl').then((m) => ({ default: m.MissionControl })),
 );
@@ -99,7 +98,10 @@ function App() {
         >
           <Routes>
             <Route path="/" element={<LandingOrCallback />} />
-            <Route path="/setup" element={<Setup />} />
+            <Route
+              path="/setup"
+              element={<Navigate to="/docs/04_advanced/01_your_own_backend" replace />}
+            />
             <Route path="/mcp-setup" element={<McpSetupPage />} />
             <Route path="/signin" element={<Connect />} />
             <Route path="/connect" element={<Navigate to="/signin" replace />} />
