@@ -12,7 +12,7 @@ import { type Session, type User } from '@supabase/supabase-js';
 import {
   supabase,
   hasSupabaseConfig,
-  persistGitHubProviderToken,
+  syncGitHubConnection,
   clearGitHubProviderToken,
   getSupabaseConfig,
 } from '../services/supabase';
@@ -110,18 +110,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hasSupabaseConfig()) return;
+    const project = getSupabaseConfig()?.url || null;
     // INITIAL_SESSION handles initialization. Never await database work in this callback.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event: string, nextSession: Session | null) => {
       const nextId = nextSession?.user.id ?? null;
-      if (
-        scopeDiscoveryCache(nextId ? `${getSupabaseConfig()?.url}:${nextId}` : null) ||
-        !nextSession
-      ) {
-        clearGitHubProviderToken();
-      }
-      if (nextSession?.provider_token) persistGitHubProviderToken(nextSession.provider_token);
+      syncGitHubConnection(project, nextSession);
+      scopeDiscoveryCache(nextId ? `${project}:${nextId}` : null);
       setSession(nextSession);
       setAuthLoading(false);
     });

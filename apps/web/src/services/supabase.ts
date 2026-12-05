@@ -87,32 +87,11 @@ export const clearSupabaseConfig = () => {
   localStorage.removeItem('OSS_SUPABASE_ANON_KEY');
 };
 
-const GITHUB_PROVIDER_TOKEN_KEY = 'OSS_GITHUB_PROVIDER_TOKEN';
-
-export const persistGitHubProviderToken = (token?: string | null) => {
-  if (typeof window === 'undefined' || !window.sessionStorage) return;
-  const normalized = token?.trim();
-  if (normalized) {
-    window.sessionStorage.setItem(GITHUB_PROVIDER_TOKEN_KEY, normalized);
-  }
-};
-
-export const clearGitHubProviderToken = () => {
-  if (typeof window === 'undefined' || !window.sessionStorage) return;
-  window.sessionStorage.removeItem(GITHUB_PROVIDER_TOKEN_KEY);
-};
-
-export const getGitHubTokenHeaders = (
-  session?: { provider_token?: string | null } | null,
-): Record<string, string> => {
-  const token =
-    session?.provider_token?.trim() ||
-    (typeof window !== 'undefined' && window.sessionStorage
-      ? window.sessionStorage.getItem(GITHUB_PROVIDER_TOKEN_KEY)?.trim()
-      : undefined);
-
-  return token ? { 'x-github-token': token } : {};
-};
+export {
+  syncGitHubConnection,
+  clearGitHubConnection as clearGitHubProviderToken,
+  githubConnectionHeaders as getGitHubTokenHeaders,
+} from './githubConnection';
 
 // Singleton client instance — created once, reused forever.
 // NEVER call createClient() inside a component or on every render.

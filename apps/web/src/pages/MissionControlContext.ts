@@ -8,6 +8,7 @@ export interface MissionControlContextType {
   isDiscovering: boolean;
   discoveryStatus: string | null;
   discoveryError: string | null;
+  discoveryNeedsReconnect: boolean;
   lastScanTime: number | null;
   handleDiscover: () => Promise<void>;
 

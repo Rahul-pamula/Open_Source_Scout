@@ -38,6 +38,7 @@ export function useIssueDiscovery({
   useEffect(() => () => scanController.current?.abort(), []);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryStatus, setDiscoveryStatus] = useState<string | null>(null);
+  const [discoveryNeedsReconnect, setDiscoveryNeedsReconnect] = useState(false);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [activeQueryTelemetry, setActiveQueryTelemetry] = useState<string | null>(null);
   const [lastScanTime, setLastScanTime] = useState<number | null>(cached.scannedAt);
@@ -55,6 +56,7 @@ export function useIssueDiscovery({
     try {
       setIsDiscovering(true);
       setDiscoveryError(null);
+      setDiscoveryNeedsReconnect(false);
       setDiscoveryStatus('Searching GitHub...');
 
       const effectiveSkills = userProfile?.skills || authSkills;
@@ -103,7 +105,12 @@ export function useIssueDiscovery({
       });
 
       if (controller.signal.aborted) return;
-      if (searchError) throw new Error(await edgeError(searchError));
+      if (searchError) {
+        setDiscoveryNeedsReconnect(
+          searchError.context instanceof Response && searchError.context.status === 401,
+        );
+        throw new Error(await edgeError(searchError));
+      }
 
       let rawEligibleIssues: NormalizedIssue[] = searchData.data || [];
 
@@ -129,7 +136,12 @@ export function useIssueDiscovery({
         );
 
         if (controller.signal.aborted) return;
-        if (relaxedError) throw new Error(await edgeError(relaxedError));
+        if (relaxedError) {
+          setDiscoveryNeedsReconnect(
+            relaxedError.context instanceof Response && relaxedError.context.status === 401,
+          );
+          throw new Error(await edgeError(relaxedError));
+        }
         if (!relaxedError && relaxedData?.data && relaxedData.data.length > 0) {
           rawEligibleIssues = relaxedData.data;
           onNotify?.('success', 'Broadened search parameters to find opportunities');
@@ -269,6 +281,7 @@ export function useIssueDiscovery({
     isDiscovering,
     discoveryStatus,
     discoveryError,
+    discoveryNeedsReconnect,
     setDiscoveryError,
     lastScanTime,
     activeQueryTelemetry,

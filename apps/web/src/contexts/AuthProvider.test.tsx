@@ -13,7 +13,7 @@ vi.mock('../services/supabase', () => ({
   hasSupabaseConfig: () => true,
   getSupabaseConfig: () => ({ url: 'https://example.supabase.co' }),
   clearGitHubProviderToken: vi.fn(),
-  persistGitHubProviderToken: vi.fn(),
+  syncGitHubConnection: vi.fn(),
   supabase: {
     auth: {
       onAuthStateChange: (callback: typeof mock.callback) => {

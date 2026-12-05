@@ -12,7 +12,7 @@ export function useIssueRequest(
   number: string,
   onUpdated?: () => Promise<void>,
 ) {
-  const { session, userProfile } = useAuth();
+  const { userProfile } = useAuth();
   const [issue, setIssue] = useState<NormalizedIssue | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -69,7 +69,7 @@ export function useIssueRequest(
     setMessage(null);
     try {
       const { data, error } = await supabase.functions.invoke('engage', {
-        headers: getGitHubTokenHeaders(session),
+        headers: getGitHubTokenHeaders(),
         body: { owner, repo, number, draft: draft.trim(), intent: 'REQUEST_ASSIGNMENT' },
       });
       if (error) throw new Error(await edgeError(error));
