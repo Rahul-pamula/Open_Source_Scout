@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-DfUYs75T.js";import{E as t}from"./index-C7B5UJ2E.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`dropped`})}export{r as DroppedPage};
