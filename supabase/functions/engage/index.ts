@@ -66,6 +66,7 @@ Deno.serve(async (req) => {
           number,
           intent,
           draft,
+          true,
         ),
       markUncertain: async (id) => {
         const { error } = await db.from("tasks").update({

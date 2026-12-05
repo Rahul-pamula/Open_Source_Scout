@@ -1,20 +1,34 @@
 import type { NormalizedIssue, NormalizedComment, NormalizedRepo, GitHubSnapshot } from './types.ts';
 import { githubIssuePath } from './githubTarget.ts';
-import { getSecret } from './secrets.ts';
+import { HttpError } from './httpError.ts';
 
 export class GitHubAdapter {
-  constructor(private readonly overrideToken?: string) {}
+  constructor(private readonly token: string) {
+    if (!token.trim()) {
+      throw new HttpError(401, 'Unauthorized: Reconnect GitHub to continue with your own account.');
+    }
+  }
 
-  private get token(): string {
-    if (this.overrideToken !== undefined) {
-      return this.overrideToken;
+  // One attempt only, including writes. A rate limit must never trigger a retry burst.
+  private async request(url: string, init: RequestInit): Promise<Response> {
+    const response = await fetch(url, { ...init, signal: init.signal || AbortSignal.timeout(15000) });
+    if (response.status === 401) {
+      throw new HttpError(401, 'Unauthorized: Your GitHub connection expired. Sign out and sign in again.');
     }
-    try {
-      return getSecret('GITHUB_TOKEN');
-    } catch (e) {
-      console.warn('[GitHubAdapter] No GITHUB_TOKEN provided. Using unauthenticated public endpoints.');
-      return '';
+    if (response.status === 403 || response.status === 429) {
+      const body = await response.clone().json().catch(() => ({}));
+      const limited = response.status === 429 || response.headers.get('x-ratelimit-remaining') === '0' ||
+        response.headers.has('retry-after') || /rate limit|secondary rate|abuse detection/i.test(body.message || '');
+      if (limited) {
+        const retry = Number(response.headers.get('retry-after'));
+        const reset = Number(response.headers.get('x-ratelimit-reset')) * 1000;
+        const seconds = Math.max(60, Number.isFinite(retry) ? retry : 0,
+          Number.isFinite(reset) ? Math.ceil((reset - Date.now()) / 1000) : 0);
+        throw new HttpError(429, `GitHub has temporarily limited your account. Try again in ${Math.ceil(seconds / 60)} minutes.`);
+      }
+      throw new HttpError(403, 'Your GitHub account does not have access to this resource.');
     }
+    return response;
   }
 
   private get headers(): HeadersInit {
@@ -40,7 +54,7 @@ export class GitHubAdapter {
     url.searchParams.append('q', query);
     url.searchParams.append('per_page', limit.toString());
 
-    const response = await fetch(url.toString(), {
+    const response = await this.request(url.toString(), {
       method: 'GET',
       headers: this.headers,
       signal: AbortSignal.timeout(15000),
@@ -65,7 +79,7 @@ export class GitHubAdapter {
     url.searchParams.append('order', 'desc');
     url.searchParams.append('per_page', limit.toString());
 
-    const response = await fetch(url.toString(), {
+    const response = await this.request(url.toString(), {
       method: 'GET',
       headers: this.headers,
       signal: AbortSignal.timeout(15000),
@@ -91,7 +105,7 @@ export class GitHubAdapter {
    */
   async fetchRepositoryMeta(owner: string, repo: string): Promise<NormalizedRepo | null> {
     const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-    const response = await fetch(url, {
+    const response = await this.request(url, {
       method: 'GET',
       headers: this.headers,
       signal: AbortSignal.timeout(15000),
@@ -115,7 +129,7 @@ export class GitHubAdapter {
     url.searchParams.append('per_page', '100'); // GitHub max
     url.searchParams.append('page', page.toString());
 
-    const response = await fetch(url.toString(), {
+    const response = await this.request(url.toString(), {
       method: 'GET',
       headers: this.headers,
       signal: AbortSignal.timeout(15000),
@@ -135,7 +149,7 @@ export class GitHubAdapter {
    */
   async fetchIssue(owner: string, repo: string, issueNumber: number): Promise<NormalizedIssue> {
     const url = new URL(githubIssuePath(owner, repo, issueNumber));
-    const response = await fetch(url.toString(), {
+    const response = await this.request(url.toString(), {
       method: 'GET',
       headers: this.headers,
       signal: AbortSignal.timeout(15000),
@@ -193,7 +207,7 @@ export class GitHubAdapter {
     if (!t) {
       throw new Error('GitHub GraphQL requires an auth token');
     }
-    const response = await fetch('https://api.github.com/graphql', {
+    const response = await this.request('https://api.github.com/graphql', {
       method: 'POST',
       headers: {
         ...this.headers,
@@ -208,6 +222,10 @@ export class GitHubAdapter {
     }
 
     const json = await response.json();
+    if (json.errors?.some((error: { type?: string; message?: string }) =>
+      error.type === 'RATE_LIMITED' || /rate limit/i.test(error.message || ''))) {
+      throw new HttpError(429, 'GitHub has temporarily limited your account. Wait a few minutes before searching again.');
+    }
     if (json.errors?.length) {
       throw new Error(`GitHub GraphQL Query Error: ${json.errors.map((e: any) => e.message).join('; ')}`);
     }
@@ -361,7 +379,7 @@ export class GitHubAdapter {
 
     const url = `${githubIssuePath(owner, repo, issueNumber)}/comments`;
     
-    const response = await fetch(url, {
+    const response = await this.request(url, {
       method: 'POST',
       headers: this.headers,
       signal: AbortSignal.timeout(15000),
@@ -381,7 +399,7 @@ export class GitHubAdapter {
   }
 
   async fetchJson(path: string): Promise<any> {
-    const response = await fetch(`https://api.github.com${path}`, { headers: this.headers, signal: AbortSignal.timeout(12000) });
+    const response = await this.request(`https://api.github.com${path}`, { headers: this.headers, signal: AbortSignal.timeout(12000) });
     if (!response.ok) throw new Error(`GitHub API Error: ${response.status}. Please reconnect GitHub or try again later.`);
     return response.json();
   }
@@ -403,31 +421,16 @@ export class GitHubAdapter {
 
 }
 
-export const githubAdapter = new GitHubAdapter();
-
-/**
- * Returns a per-request GitHubAdapter using the caller's OAuth token when provided,
- * falling back to the server's read-only GITHUB_TOKEN for public search/read endpoints.
- */
-export function createGitHubClient(req?: Request): GitHubAdapter {
-  const userToken = req?.headers.get('x-github-token')?.trim();
-  return userToken ? new GitHubAdapter(userToken) : githubAdapter;
+/** Every user-facing read uses the caller's token; there is no operator-token fallback. */
+export function createGitHubClient(req: Request): GitHubAdapter {
+  const token = req.headers.get('x-github-token')?.trim();
+  if (!token) {
+    throw new HttpError(401, 'Unauthorized: Reconnect GitHub to continue with your own account.');
+  }
+  return new GitHubAdapter(token);
 }
 
-/**
- * Returns a per-request GitHubAdapter for write operations (e.g. posting comments).
- * Requires the caller's own GitHub OAuth token so actions never impersonate the platform operator,
- * unless ALLOW_SHARED_GITHUB_TOKEN=true is explicitly set for single-tenant self-hosting.
- */
+/** Writes also require the caller token, even on installations with legacy shared-token settings. */
 export function createUserGitHubWriteClient(req: Request): GitHubAdapter {
-  const userToken = req.headers.get('x-github-token')?.trim();
-  if (userToken) {
-    return new GitHubAdapter(userToken);
-  }
-  if (Deno.env.get('ALLOW_SHARED_GITHUB_TOKEN') === 'true') {
-    return githubAdapter;
-  }
-  throw new Error(
-    'Unauthorized: GitHub OAuth token is required to post comments. Please sign out and sign in with GitHub again.',
-  );
+  return createGitHubClient(req);
 }

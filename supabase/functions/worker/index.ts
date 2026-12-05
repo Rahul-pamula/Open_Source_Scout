@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { createUserGitHubWriteClient } from '../_shared/github.ts'
+import { verifyGitHubIdentity } from '../_shared/pipelineRecovery.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireAuth } from '../_shared/auth.ts'
 import { getSecret } from '../_shared/secrets.ts'
@@ -22,6 +23,7 @@ serve(async (req: Request) => {
     const user = await requireAuth(req)
     const userId = user.id
     const githubClient = createUserGitHubWriteClient(req)
+    await verifyGitHubIdentity(githubClient, user)
     const authHeader = req.headers.get('Authorization')!
 
     let body: Record<string, unknown> = {}
