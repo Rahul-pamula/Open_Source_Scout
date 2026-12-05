@@ -6,7 +6,7 @@ Use the sign-in link on the environment you intend to use. Development lives und
 
 If the profile cannot load, choose **Try again**. Do not recreate your profile to work around a temporary network error.
 
-Initial setup appears only when your account has no saved profile. Clearing your bio or skills in **Profile & Settings** does not restart onboarding, including after reloading or signing in again. If you have already saved a profile and still see setup, check that you are using the same account and environment, then reload the application.
+Initial setup appears only when your account has no saved profile. Clearing your bio in **Profile & Settings** does not restart onboarding. Settings requires at least one skill before saving; a preset or a custom skill counts. Removing every skill shows an inline error and leaves the saved profile unchanged. Older profiles with no skills can still open Settings and add one without repeating setup. If you have already saved a profile and still see setup, check that you are using the same account and environment, then reload the application.
 
 ## GitHub asks me to reconnect
 

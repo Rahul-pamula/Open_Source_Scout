@@ -35,7 +35,7 @@ async function prepare(page: Page) {
   );
 }
 
-test('clearing a saved bio and all skills keeps Settings and stays complete after reload', async ({ page }) => {
+test('Settings requires one skill and clearing the bio never restarts onboarding', async ({ page }) => {
   await prepare(page);
   let profile: Record<string, unknown> = {
     bio: 'TypeScript developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate',
@@ -54,10 +54,17 @@ test('clearing a saved bio and all skills keeps Settings and stays complete afte
   await page.getByRole('textbox', { name: 'Developer Bio', exact: true }).fill('');
   await page.getByRole('button', { name: 'TypeScript', exact: true }).click();
   await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Add at least one skill before saving.');
+  expect(writes).toBe(0);
+  expect(profile.skills).toEqual(['typescript']);
+  await expect(page).toHaveURL(/\/app\/identity$/);
+  await page.getByRole('button', { name: 'TypeScript', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/app\/identity$/);
   expect(profile.bio).toBe('');
-  expect(profile.skills).toEqual([]);
+  expect(profile.skills).toEqual(['TypeScript']);
   expect(writes).toBe(1);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Profile & Settings', exact: true })).toBeVisible();
@@ -66,6 +73,31 @@ test('clearing a saved bio and all skills keeps Settings and stays complete afte
   await expect(page.getByRole('heading', { name: 'Recommended issues' })).toBeVisible();
   await page.goto('/gitpick/dev/signin/onboard');
   await expect(page).toHaveURL(/\/app\/discovery$/);
+});
+
+test('a returning profile with no skills can add one custom skill without repeating setup', async ({ page }) => {
+  await prepare(page);
+  let profile: Record<string, unknown> = { bio: '', github_handle: 'alice', skills: [], experience_level: 'Intermediate' };
+  let writes = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) => {
+    if (route.request().method() === 'POST') {
+      writes++;
+      profile = { ...profile, ...route.request().postDataJSON() };
+      return route.fulfill({ status: 201, json: profile });
+    }
+    return route.fulfill({ json: profile });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await page.getByRole('link', { name: 'Profile & Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('Add at least one skill before saving.');
+  await page.getByPlaceholder('Add custom skill (e.g. GraphQL, Docker)').fill('  Docker  ');
+  await page.getByRole('button', { name: '+ Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+  expect(writes).toBe(1);
+  expect(profile.skills).toEqual(['Docker']);
+  await expect(page).toHaveURL(/\/app\/identity$/);
 });
 
 test('new users complete rounded onboarding once and keep skill selections when going back', async ({ page }) => {
