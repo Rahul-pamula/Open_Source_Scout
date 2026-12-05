@@ -29,6 +29,7 @@ interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   profileError: string | null;
+  hasCompletedOnboarding: boolean;
   signInWithGithub: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -44,11 +45,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState(hasSupabaseConfig);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
   const currentUser = useRef(user);
   currentUser.current = user;
   const requestVersion = useRef(0);
-  const inFlight = useRef<{ userId: string; promise: Promise<UserProfile> } | null>(null);
+  const inFlight = useRef<{
+    userId: string;
+    promise: Promise<{ profile: UserProfile; saved: boolean }>;
+  } | null>(null);
 
   const fetchProfile = useCallback(async () => {
     const target = currentUser.current;
@@ -69,18 +74,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .abortSignal(AbortSignal.timeout(15000))
             .maybeSingle();
           if (error) throw error;
-          return data
+          const profile = data
             ? ({
                 ...data,
                 experience_level: normalizeExperienceLevel(data.experience_level),
               } as UserProfile)
             : createDefaultUserProfile(target);
+          return { profile, saved: Boolean(data) };
         })();
         inFlight.current = { userId: target.id, promise };
       }
-      const profile = await inFlight.current.promise;
+      const { profile, saved } = await inFlight.current.promise;
       if (version === requestVersion.current && currentUser.current?.id === target.id) {
         setUserProfile(profile);
+        // The users row is first created by Finish Setup. Editable bio/skills are not completion flags.
+        setHasCompletedOnboarding(saved);
         setProfileUserId(target.id);
       }
     } catch {
@@ -125,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void fetchProfile();
     } else {
       setUserProfile(null);
+      setHasCompletedOnboarding(false);
       setProfileUserId(null);
       setProfileError(null);
       setProfileLoading(false);
@@ -135,7 +144,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [user?.id, fetchProfile]);
 
-  const loading = authLoading || !!(user && (profileLoading || profileUserId !== user.id));
+  const loading =
+    authLoading || !!(user && (profileUserId !== user.id || (profileLoading && !userProfile)));
 
   const signInWithGithub = useCallback(async () => {
     if (!hasSupabaseConfig()) throw new Error('Supabase is not configured.');
@@ -187,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userProfile,
       loading,
       profileError,
+      hasCompletedOnboarding,
       signInWithGithub,
       signOut,
       refreshProfile,
@@ -198,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userProfile,
       loading,
       profileError,
+      hasCompletedOnboarding,
       signInWithGithub,
       signOut,
       refreshProfile,

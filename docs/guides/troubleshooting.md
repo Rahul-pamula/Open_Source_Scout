@@ -6,6 +6,8 @@ Use the sign-in link on the environment you intend to use. Development lives und
 
 If the profile cannot load, choose **Try again**. Do not recreate your profile to work around a temporary network error.
 
+Initial setup appears only when your account has no saved profile. Clearing your bio or skills in **Profile & Settings** does not restart onboarding, including after reloading or signing in again. If you have already saved a profile and still see setup, check that you are using the same account and environment, then reload the application.
+
 ## GitHub asks me to reconnect
 
 Your Supabase session and your GitHub access token have different lifetimes. Sign out and sign in again with the same GitHub account to refresh access. GitPick verifies that the token belongs to your sign-in identity before posting or verifying contributions.

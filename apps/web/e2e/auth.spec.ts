@@ -35,6 +35,81 @@ async function prepare(page: Page) {
   );
 }
 
+test('clearing a saved bio and all skills keeps Settings and stays complete after reload', async ({ page }) => {
+  await prepare(page);
+  let profile: Record<string, unknown> = {
+    bio: 'TypeScript developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate',
+  };
+  let writes = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) => {
+    if (route.request().method() === 'POST') {
+      writes++;
+      profile = { ...profile, ...route.request().postDataJSON() };
+      return route.fulfill({ status: 201, json: profile });
+    }
+    return route.fulfill({ json: profile });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await page.getByRole('link', { name: 'Profile & Settings', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Developer Bio', exact: true }).fill('');
+  await page.getByRole('button', { name: 'TypeScript', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/app\/identity$/);
+  expect(profile.bio).toBe('');
+  expect(profile.skills).toEqual([]);
+  expect(writes).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Profile & Settings', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Developer Bio', exact: true })).toHaveValue('');
+  await page.getByRole('link', { name: 'Mission Control', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Recommended issues' })).toBeVisible();
+  await page.goto('/gitpick/dev/signin/onboard');
+  await expect(page).toHaveURL(/\/app\/discovery$/);
+});
+
+test('new users complete rounded onboarding once and keep skill selections when going back', async ({ page }) => {
+  await prepare(page);
+  let profile: Record<string, unknown> | null = null;
+  let writes = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) => {
+    if (route.request().method() === 'POST') {
+      writes++;
+      profile = route.request().postDataJSON();
+      return route.fulfill({ status: 201, json: profile });
+    }
+    return route.fulfill({ json: profile });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await expect(page.getByRole('heading', { name: 'Welcome to GitPick' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/onboarding-profile-desktop.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('short introduction');
+  await page.getByRole('textbox', { name: 'Developer bio', exact: true }).fill('I build TypeScript applications.');
+  await page.screenshot({ path: 'test-results/onboarding-profile-mobile.png' });
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish Setup', exact: true }).click();
+  await expect(page.getByText('Select at least one language.', { exact: true })).toBeVisible();
+  expect(writes).toBe(0);
+  await page.getByRole('button', { name: 'TypeScript', exact: true }).click();
+  await page.getByRole('radio', { name: 'Intermediate', exact: true }).check();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Developer bio', exact: true })).toHaveValue('I build TypeScript applications.');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'TypeScript', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('radio', { name: 'Intermediate', exact: true })).toBeChecked();
+  await page.screenshot({ path: 'test-results/onboarding-skills-mobile.png' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: 'test-results/onboarding-skills-desktop.png' });
+  await page.getByRole('button', { name: 'Finish Setup', exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/discovery$/);
+  expect(writes).toBe(1);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Recommended issues' })).toBeVisible();
+});
+
 test('external issues can be added from Discovery without posting a comment', async ({ page }) => {
   await prepare(page);
   await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>

@@ -44,7 +44,7 @@ const PRESET_SKILL_SET = new Set(
 );
 
 export function Identity() {
-  const { user, userProfile, refreshProfile, updateExperienceLevel } = useAuth();
+  const { user, userProfile, refreshProfile } = useAuth();
 
   const oauthHandle =
     (user?.user_metadata?.user_name as string | undefined) ||
@@ -136,7 +136,6 @@ export function Identity() {
       sessionStorage.removeItem('scout_discovered_issues');
       sessionStorage.removeItem('scout_last_scan_time');
 
-      await updateExperienceLevel(experienceLevel);
       await refreshProfile();
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -213,7 +212,7 @@ export function Identity() {
             <div>
               <h2 className="text-base font-bold text-zinc-900">Developer Profile</h2>
               <p className="text-xs text-zinc-500">
-                Used to match relevant repositories and personalize issue comments.
+                Your introduction and skills for finding relevant repositories.
               </p>
             </div>
             <span className="text-xs font-mono text-zinc-500">
@@ -239,9 +238,12 @@ export function Identity() {
               </div>
 
               <div className="md:col-span-8 flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-zinc-700">Developer Bio</label>
-                <input
-                  type="text"
+                <label htmlFor="profile-bio" className="text-xs font-semibold text-zinc-700">
+                  Developer Bio
+                </label>
+                <textarea
+                  id="profile-bio"
+                  rows={3}
                   placeholder="e.g. Fullstack developer building Python, Flask, and AI/ML tools"
                   className="w-full rounded-lg border border-zinc-200 px-3.5 py-2 text-sm text-zinc-900 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 outline-none transition-colors"
                   value={bio}
