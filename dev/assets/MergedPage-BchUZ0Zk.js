@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-DMhGVlzs.js";import{C as t}from"./index-k07DWigu.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`merged`})}export{r as MergedPage};
