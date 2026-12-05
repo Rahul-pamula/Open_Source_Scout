@@ -98,10 +98,7 @@ function App() {
         >
           <Routes>
             <Route path="/" element={<LandingOrCallback />} />
-            <Route
-              path="/setup"
-              element={<Navigate to="/docs/04_advanced/01_your_own_backend" replace />}
-            />
+            <Route path="/setup" element={<Navigate to="/docs/own-backend" replace />} />
             <Route path="/mcp-setup" element={<McpSetupPage />} />
             <Route path="/signin" element={<Connect />} />
             <Route path="/connect" element={<Navigate to="/signin" replace />} />

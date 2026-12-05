@@ -20,11 +20,11 @@ Requires Node.js 22+ and npm. Install from the repository root:
 
 ```bash
 npm ci
-cp apps/web/.env.example apps/web/.env.local
+cp apps/web/.env.example .env.local
 npm --prefix apps/web run dev
 ```
 
-Configure the Dev Supabase URL and public anon key in `.env.local`. Never put a service-role key in a frontend environment variable.
+Configure the Dev Supabase URL and public anon key in the repository-root `.env.local`. Never put a service-role key in a frontend environment variable.
 
 ```bash
 npm --prefix apps/web test
@@ -41,12 +41,12 @@ Always branch from main, verify locally, deploy Dev with separate backend/fronte
 ## Documentation
 
 - [Engineering index](docs/README.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [API contracts](docs/API.md)
-- [Database and migration strategy](docs/DB_SCHEMA.md)
-- [Security](docs/SECURITY.md)
-- [Product quality](docs/PRODUCT_QUALITY.md)
-- [Roadmap](docs/ROADMAP_TODO.md)
+- [Architecture](docs/reference/architecture.md)
+- [API contracts](docs/reference/api.md)
+- [Database and migration strategy](docs/reference/database.md)
+- [Security](docs/reference/security.md)
+- [Testing and verification](docs/contributing/testing.md)
+- [Roadmap](docs/project/roadmap.md)
 
 ## Optional local companion
 

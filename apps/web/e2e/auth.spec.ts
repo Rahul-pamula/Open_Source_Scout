@@ -174,15 +174,13 @@ test('documentation opens correctly on Pages paths and supports mobile search na
   page,
 }) => {
   await page.goto('/gitpick/dev/docs');
-  await expect(
-    page.getByRole('heading', { name: 'Start contributing with GitPick' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'GitPick documentation' })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('textbox', { name: 'Search documentation' }).fill('uncertain');
   await page
     .getByRole('navigation', { name: 'Documentation', exact: true })
-    .getByRole('link', { name: 'Your Pipeline' })
+    .getByRole('link', { name: 'Manage contributions' })
     .click();
   await expect(page.getByRole('heading', { name: 'Manage your contributions' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
