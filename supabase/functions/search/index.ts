@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { corsHeaders } from '../_shared/cors.ts'
+import { HttpError, errorStatus } from '../_shared/httpError.ts'
 import { requireAuth } from '../_shared/auth.ts'
 import { createGitHubClient } from '../_shared/github.ts'
 import { filterEngine } from '../_shared/filter.ts'
@@ -69,6 +70,7 @@ async function runRepoFirstSearch(
   const rawIssues: NormalizedIssue[] = []
   const seenIds = new Set<string>()
   for (const res of chunkResults) {
+    if (res.status === 'rejected' && res.reason instanceof HttpError) throw res.reason
     if (res.status !== 'fulfilled') continue
     for (const issue of res.value) {
       if (!seenIds.has(issue.id)) {
@@ -110,7 +112,8 @@ async function hydrateRepoMetadata(
       try {
         const meta = await gh.fetchRepositoryMeta(owner, repo)
         return [fullName.toLowerCase(), meta] as const
-      } catch {
+      } catch (error) {
+        if (error instanceof HttpError) throw error
         return [fullName.toLowerCase(), null] as const
       }
     }),
@@ -268,6 +271,7 @@ serve(async (req) => {
         searchStage = gqlRes.stage
         usedGraphQL = true
       } catch (gqlErr) {
+        if (gqlErr instanceof HttpError) throw gqlErr
         console.warn('[search-function] GraphQL search failed, falling back to REST:', gqlErr)
       }
     }
@@ -283,6 +287,7 @@ serve(async (req) => {
             break
           }
         } catch (repoErr) {
+          if (repoErr instanceof HttpError) throw repoErr
           console.warn('[search-function] Repo-first REST stage query failed:', repoErr)
         }
       }
@@ -315,7 +320,7 @@ serve(async (req) => {
     console.error('[search-function] Error:', error)
     return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 500,
+      status: errorStatus(error),
     })
   }
 })

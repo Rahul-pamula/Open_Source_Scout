@@ -35,6 +35,26 @@ async function prepare(page: Page) {
   );
 }
 
+test('discovery explains expired GitHub access and quota waits without a relaxed-search retry', async ({ page }) => {
+  await prepare(page);
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
+    route.fulfill({ json: { bio: 'Developer', github_handle: 'alice', skills: ['typescript'], experience_level: 'Intermediate' } }),
+  );
+  let searches = 0;
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/search', (route) => {
+    searches++;
+    return route.fulfill({ status: searches === 1 ? 401 : 429, json: { error: searches === 1
+      ? 'Unauthorized: Reconnect GitHub to continue with your own account.'
+      : 'GitHub has temporarily limited your account. Try again in 2 minutes.' } });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=browser-test-code');
+  await expect(page.getByText('Unauthorized: Reconnect GitHub to continue with your own account.', { exact: true })).toBeVisible();
+  expect(searches).toBe(1);
+  await page.getByRole('button', { name: 'Scan Now' }).click();
+  await expect(page.getByText('GitHub has temporarily limited your account. Try again in 2 minutes.', { exact: true })).toBeVisible();
+  expect(searches).toBe(2);
+});
+
 test('PKCE callback stays in Dev and a profile failure recovers without onboarding', async ({
   page,
 }) => {

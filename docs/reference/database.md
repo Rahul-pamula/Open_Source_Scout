@@ -25,10 +25,18 @@ Contribution stage changes go through `set_pipeline_state`, which changes the st
 
 ## Archived relations
 
-`gitpick_archive` retains the original `tracked_issues`, `workspaces`, `workspace_links`, and `workspace_credentials`, plus unused cloud `task_sessions` and `integrations`. It is not exposed through the public API, and browser roles have no schema or table access. Existing data is preserved for recovery. The optional local MCP keeps its execution state locally.
+`gitpick_archive` retains the original `tracked_issues`, `workspaces`, and `workspace_links`. The retired `workspace_credentials`, cloud `task_sessions`, and `integrations` tables are removed only after a migration verifies that each is empty. The migration refuses to drop a populated table and does not use `CASCADE`. It is not exposed through the public API, and browser roles have no schema or table access. Existing data is preserved for recovery. The optional local MCP keeps its execution state locally.
 
 Before deleting an archive, establish a retention policy and export any user data that must survive. A smaller table count is not a reason to delete contribution history.
 
 ## Verification
 
 Database checks in `supabase/tests/database` use transactions and roll back fixtures. Test owner reads, cross-user denial, service-only functions, duplicate reservations, same issue numbers in different repos, and atomic review transitions. Validate a candidate migration inside a rollback transaction before applying it to Dev.
+
+## Capacity planning
+
+A 500 MB database allowance is a storage budget, not a 500-user allowance. PostgreSQL catalogs, Auth records, table data, indexes, retained history, and dead tuples all consume space. Other free-plan limits, including function calls and egress, apply separately.
+
+For example, 500 users with 100 saved contributions each create 50,000 task records. Budgeting an illustrative 2–4 KB per contribution including indexes gives roughly 100–200 MB before profiles, authentication, engagement history, and database overhead. This is a planning estimate, not a measured capacity or concurrency guarantee. Actual title lengths, checklist metadata, and retained history change it.
+
+Keep discovery results in the browser cache rather than inserting every search result into the database. Store contribution notes as links to the user's document. Inspect `pg_database_size(current_database())` and `pg_total_relation_size` periodically, set a storage warning threshold below the plan limit, and define retention before purging audit or archive records. Deleting duplicate-prevention reservations can allow repeated public comments; they are not disposable logs.

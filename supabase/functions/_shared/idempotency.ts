@@ -1,6 +1,7 @@
 import { engagementKey } from './engagementKey.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getSecret } from './secrets.ts';
+import { engagementLimits } from './engagementLimits.ts';
 
 export class IdempotencyService {
   
@@ -26,22 +27,16 @@ export class IdempotencyService {
     repoName: string,
     issueNumber: number,
     intent: string,
-    draft: string
+    draft: string,
+    manual = false
   ): Promise<string> {
     const key = await this.generateIdempotencyKey(repoName, issueNumber, intent, draft, userId);
     const supabase = this.getClient(authHeader);
 
-    const readLimit = (name: string, fallback: number) => {
-      const value = Number(Deno.env.get(name));
-      return Number.isSafeInteger(value) && value > 0 ? value : fallback;
-    };
     const { error } = await supabase.rpc('reserve_engagement', {
       p_user_id: userId, p_repo: repoName, p_number: issueNumber,
       p_intent: intent, p_key: key,
-      p_user_limit: readLimit('SCOUT_GLOBAL_DAILY_LIMIT', 5),
-      p_repo_limit: readLimit('SCOUT_REPO_DAILY_LIMIT', 2),
-      p_cooldown_minutes: readLimit('SCOUT_REPO_COOLDOWN_MINUTES', 30),
-      p_system_limit: readLimit('SCOUT_HARD_GLOBAL_DAILY_BUDGET', 50),
+      ...engagementLimits((name) => Deno.env.get(name), manual),
     });
     if (error) throw new Error(error.message);
 

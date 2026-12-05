@@ -4,7 +4,7 @@
 
 User-facing Edge Functions verify sessions through Supabase Auth. PostgreSQL policies restrict profiles, tasks, and contribution history to their owners. Browser roles cannot write engagement reservations or read private operational tables and archives.
 
-GitHub writes and verification require the caller’s GitHub token. Its GitHub account ID must match the GitHub identity attached to the authenticated Supabase account. Tokens are never embedded in frontend builds. Public anon keys are not service credentials.
+All user-facing GitHub reads, searches, writes, and verification require the caller’s GitHub token. Missing or expired tokens produce a reconnection error; there is no shared operator-token fallback. For writes and contribution verification, its GitHub account ID must match the GitHub identity attached to the authenticated Supabase account. Tokens are never embedded in frontend builds. Public anon keys are not service credentials.
 
 ## External writes
 
@@ -25,3 +25,9 @@ The archive schema preserves retired user data but is unavailable to browser rol
 The optional local MCP executes repository commands. Worktree isolation and input validation do not provide a complete OS sandbox. Run untrusted code in an appropriately isolated environment.
 
 Report vulnerabilities privately using the repository security policy.
+
+## GitHub quotas
+
+User tokens keep primary account quotas separate, but GitHub also imposes secondary limits that may affect shared infrastructure. GitPick cannot guarantee unlimited requests. Discovery uses a user-scoped 15-minute browser cache, prevents overlapping scans, and prefers GraphQL search. A GitHub authentication, permission, or rate-limit response stops the search instead of starting a REST fallback burst. Public comment POSTs are never automatically retried.
+
+Manual requests retain per-user and per-repository anti-spam limits (by default five requests per user per day, two per repository per day, and a 30-minute repository cooldown). They do not consume the legacy shared 50-comment automation budget. Operators can explicitly set `GITPICK_MANUAL_SYSTEM_DAILY_LIMIT` if a deployment needs an additional system cap. These application limits are separate from GitHub's API quotas.

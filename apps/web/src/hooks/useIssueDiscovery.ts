@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { edgeError } from '../services/edgeError';
 import { readDiscoveryCache, writeDiscoveryCache } from '../services/discoveryCache';
 import { selectDiverseIssues } from '../utils/discoveryResults';
 import { supabase, getGitHubTokenHeaders } from '../services/supabase';
@@ -102,7 +103,7 @@ export function useIssueDiscovery({
       });
 
       if (controller.signal.aborted) return;
-      if (searchError) throw new Error('Failed to fetch from GitHub: ' + searchError.message);
+      if (searchError) throw new Error(await edgeError(searchError));
 
       let rawEligibleIssues: NormalizedIssue[] = searchData.data || [];
 
@@ -128,7 +129,7 @@ export function useIssueDiscovery({
         );
 
         if (controller.signal.aborted) return;
-        if (relaxedError) throw relaxedError;
+        if (relaxedError) throw new Error(await edgeError(relaxedError));
         if (!relaxedError && relaxedData?.data && relaxedData.data.length > 0) {
           rawEligibleIssues = relaxedData.data;
           onNotify?.('success', 'Broadened search parameters to find opportunities');
