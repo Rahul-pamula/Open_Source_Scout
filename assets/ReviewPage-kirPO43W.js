@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-DjCXSthD.js";import{T as t}from"./index-Da1KMkkp.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`review`})}export{r as ReviewPage};
