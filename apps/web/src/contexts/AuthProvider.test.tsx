@@ -47,6 +47,7 @@ function Probe() {
       <span>{auth.loading ? 'loading' : 'ready'}</span>
       <span>{auth.userProfile?.bio}</span>
       <span>{auth.userProfile?.github_handle}</span>
+      <span>{auth.hasCompletedOnboarding ? 'setup complete' : 'setup required'}</span>
       {auth.profileError && <p role="alert">{auth.profileError}</p>}
       <button onClick={() => void auth.refreshProfile()}>Retry</button>
       <button onClick={() => void auth.signInWithGithub()}>Sign in</button>
@@ -113,6 +114,44 @@ describe('auth lifecycle', () => {
     });
     await screen.findByText('alice');
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('setup required')).toBeTruthy();
+  });
+
+  it('keeps a saved profile complete after bio and skills are cleared', async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    act(() => {
+      mock.callback?.('SIGNED_IN', session);
+    });
+    await screen.findByText('setup complete');
+    mock.profile.mockResolvedValue({ data: { ...profile, bio: '', skills: [] }, error: null });
+    fireEvent.click(screen.getByText('Retry'));
+    await waitFor(() => expect(screen.queryByText('Engineer')).toBeNull());
+    expect(screen.getByText('setup complete')).toBeTruthy();
+  });
+
+  it('does not carry completion into a different account with no saved profile', async () => {
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    act(() => {
+      mock.callback?.('SIGNED_IN', session);
+    });
+    await screen.findByText('setup complete');
+    mock.profile.mockResolvedValue({ data: null, error: null });
+    act(() => {
+      mock.callback?.('SIGNED_IN', {
+        ...session,
+        user: { ...session.user, id: 'user-b', user_metadata: { user_name: 'bob' } },
+      });
+    });
+    await screen.findByText('bob');
+    expect(screen.getByText('setup required')).toBeTruthy();
   });
 
   it('ignores a profile response that arrives after sign-out', async () => {

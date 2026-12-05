@@ -1,180 +1,149 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { ArrowRight, UserCircle, Code2, Rocket } from 'lucide-react';
+import { ArrowRight, Check, UserCircle, Code2 } from 'lucide-react';
+import { Brand } from '../components/Brand';
 import { Skills } from './onboarding/Skills';
 
 export function Onboarding() {
   const { session, refreshProfile } = useAuth();
-
   const oauthHandle =
     (session?.user?.user_metadata?.user_name as string | undefined) ||
     (session?.user?.user_metadata?.preferred_username as string | undefined) ||
     '';
-
   const [step, setStep] = useState(1);
   const [bio, setBio] = useState('');
   const [githubHandle, setGithubHandle] = useState(oauthHandle);
   const [error, setError] = useState<string | null>(null);
-
   const effectiveHandle = (githubHandle || oauthHandle).trim();
 
-  const handleNextStep = () => {
-    if (step === 1) {
-      if (!effectiveHandle) {
-        setError('Please enter your GitHub handle.');
-        return;
-      }
-      if (!bio.trim()) {
-        setError('Please tell us a bit about yourself.');
-        return;
-      }
-      if (!githubHandle && oauthHandle) {
-        setGithubHandle(oauthHandle);
-      }
+  function next(event: React.FormEvent) {
+    event.preventDefault();
+    if (!effectiveHandle) {
+      setError('Enter your GitHub handle to continue.');
+      return;
+    }
+    if (!bio.trim()) {
+      setError('Add a short introduction to continue.');
+      return;
     }
     setError(null);
-    setStep(step + 1);
-  };
-
-  const handleComplete = async () => {
-    await refreshProfile();
-    setStep(3);
-  };
+    setStep(2);
+  }
 
   if (!session) return null;
-
   return (
-    <div className="max-w-3xl mx-auto flex flex-col items-center justify-center min-h-screen py-4 px-4">
-      <div className="w-full bg-white border-2 border-zinc-900 shadow-[6px_6px_0px_#18181b] p-5 sm:p-7">
-        {/* Progress indicator */}
-        <div className="flex justify-between items-center mb-5 border-b border-zinc-100 pb-4">
-          <div
-            className={`flex flex-col items-center gap-2 ${step >= 1 ? 'text-zinc-900' : 'text-zinc-300'}`}
-          >
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${step >= 1 ? 'border-zinc-900 bg-emerald-300' : 'border-zinc-300'}`}
+    <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-4 py-8 sm:py-12">
+      <header className="mb-6 flex items-center justify-between gap-4">
+        <Brand />
+        <Link to="/docs" className="rounded-lg px-2 py-1 text-sm text-zinc-500 hover:text-zinc-900">
+          User guide
+        </Link>
+      </header>
+      <section
+        className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-8"
+        aria-label="Set up your profile"
+      >
+        <ol
+          aria-label="Setup progress"
+          className="mb-6 grid grid-cols-2 gap-3 border-b border-zinc-100 pb-5"
+        >
+          {[
+            { label: 'Your profile', icon: UserCircle },
+            { label: 'Skills & interests', icon: Code2 },
+          ].map(({ label, icon: Icon }, index) => (
+            <li
+              key={label}
+              aria-current={step === index + 1 ? 'step' : undefined}
+              className={`flex items-center gap-2.5 text-sm ${step >= index + 1 ? 'text-zinc-900' : 'text-zinc-500'}`}
             >
-              <UserCircle size={20} />
-            </div>
-            <span className="font-mono text-xs font-bold uppercase tracking-wider">Profile</span>
-          </div>
-
-          <div className={`flex-1 h-0.5 mx-4 ${step >= 2 ? 'bg-zinc-900' : 'bg-zinc-100'}`}></div>
-
-          <div
-            className={`flex flex-col items-center gap-2 ${step >= 2 ? 'text-zinc-900' : 'text-zinc-300'}`}
-          >
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${step >= 2 ? 'border-zinc-900 bg-emerald-300' : 'border-zinc-300'}`}
-            >
-              <Code2 size={20} />
-            </div>
-            <span className="font-mono text-xs font-bold uppercase tracking-wider">Skills</span>
-          </div>
-
-          <div className={`flex-1 h-0.5 mx-4 ${step >= 3 ? 'bg-zinc-900' : 'bg-zinc-100'}`}></div>
-
-          <div
-            className={`flex flex-col items-center gap-2 ${step >= 3 ? 'text-zinc-900' : 'text-zinc-300'}`}
-          >
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${step >= 3 ? 'border-zinc-900 bg-emerald-300' : 'border-zinc-300'}`}
-            >
-              <Rocket size={20} />
-            </div>
-            <span className="font-mono text-xs font-bold uppercase tracking-wider">Ready</span>
-          </div>
-        </div>
-
-        {/* Step 1: Bio */}
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${step >= index + 1 ? 'bg-emerald-50 text-emerald-700' : 'bg-zinc-100 text-zinc-400'}`}
+              >
+                {step > index + 1 ? <Check size={18} /> : <Icon size={18} />}
+              </span>
+              <span className="font-medium">{label}</span>
+            </li>
+          ))}
+        </ol>
         {step === 1 && (
-          <div className="flex flex-col gap-6">
+          <form onSubmit={next} className="space-y-5">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Tell us about yourself</h1>
-              <p className="text-zinc-500 font-mono text-sm">
-                Add a short developer bio. Scout uses this to match issues and generate
-                context-aware comments.
+              <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+                Welcome to GitPick
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-zinc-500">
+                Start with a short introduction, then choose your skills. You can change these in
+                Settings anytime.
               </p>
             </div>
-
-            {error && (
-              <div
-                id="bio-error"
-                role="alert"
-                className="bg-red-50 border border-red-200 text-red-600 p-3 font-mono text-sm"
-              >
-                [ERROR] {error}
-              </div>
-            )}
-
             {oauthHandle ? (
-              <div className="flex items-center gap-2 rounded border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-mono text-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">
                 Signed in as <strong>@{oauthHandle}</strong>
-              </div>
+              </p>
             ) : (
-              <div className="flex flex-col gap-2">
-                <label htmlFor="github-handle" className="text-sm font-bold text-zinc-900">
-                  GitHub Handle
+              <div className="space-y-2">
+                <label htmlFor="github-handle" className="block text-sm font-medium text-zinc-700">
+                  GitHub handle
                 </label>
-                <div className="flex items-center">
-                  <span className="bg-zinc-100 border-2 border-r-0 border-zinc-200 p-3 text-zinc-500 font-mono text-sm">
-                    @
-                  </span>
-                  <input
-                    id="github-handle"
-                    type="text"
-                    className="flex-1 border-2 border-zinc-200 p-3 font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors"
-                    placeholder="username"
-                    value={githubHandle}
-                    onChange={(e) => setGithubHandle(e.target.value)}
-                  />
-                </div>
+                <input
+                  id="github-handle"
+                  type="text"
+                  value={githubHandle}
+                  onChange={(event) => setGithubHandle(event.target.value)}
+                  placeholder="username"
+                  className="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm focus:outline-emerald-600"
+                />
               </div>
             )}
-
-            <div className="flex flex-col gap-2">
-              <label htmlFor="bio-input" className="text-sm font-bold text-zinc-900">
-                Developer Bio
+            <div className="space-y-2">
+              <label htmlFor="bio-input" className="block text-sm font-medium text-zinc-700">
+                Developer bio
               </label>
               <textarea
                 id="bio-input"
-                className="w-full border-2 border-zinc-200 p-4 min-h-[120px] font-mono text-sm focus:border-zinc-900 focus:ring-0 outline-none transition-colors resize-y"
-                placeholder="e.g. I am a frontend developer specializing in React and UI/UX."
+                rows={4}
                 value={bio}
-                onChange={(e) => setBio(e.target.value)}
+                onChange={(event) => setBio(event.target.value)}
+                aria-invalid={!!error}
+                aria-describedby={error ? 'bio-error' : undefined}
+                placeholder="e.g. Frontend developer working with React and TypeScript."
+                className="w-full resize-y rounded-lg border border-zinc-300 px-3.5 py-3 text-sm leading-6 text-zinc-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
               />
             </div>
-
-            <button
-              id="bio-continue"
-              onClick={handleNextStep}
-              className="self-end bg-zinc-900 text-white font-bold py-3 px-8 shadow-[4px_4px_0px_#10b981] border-2 border-zinc-900 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#10b981] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center"
-            >
-              Continue <ArrowRight size={18} className="ml-2" />
-            </button>
-          </div>
+            {error && (
+              <p
+                id="bio-error"
+                role="alert"
+                className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              >
+                {error}
+              </p>
+            )}
+            <div className="flex justify-end border-t border-zinc-100 pt-4">
+              <button
+                id="bio-continue"
+                type="submit"
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >
+                Continue <ArrowRight size={16} />
+              </button>
+            </div>
+          </form>
         )}
-
-        {/* Step 2: Skills (new component) */}
-        {step === 2 && (
+        {/* Keep selections when returning to edit the introduction. */}
+        <div hidden={step !== 2}>
           <Skills
-            bio={bio}
-            githubHandle={githubHandle}
+            bio={bio.trim()}
+            githubHandle={effectiveHandle}
             onBack={() => setStep(1)}
-            onComplete={handleComplete}
+            onComplete={refreshProfile}
           />
-        )}
-
-        {/* Step 3: Done */}
-        {step === 3 && (
-          <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <Rocket size={40} className="text-emerald-500" />
-            <h1 className="text-3xl font-bold tracking-tight">You are ready.</h1>
-            <p className="text-zinc-500 font-mono text-sm">Redirecting to Issue Scanner...</p>
-          </div>
-        )}
-      </div>
-    </div>
+        </div>
+      </section>
+      <p className="mt-5 text-center text-xs leading-5 text-zinc-500">
+        Setup saves your preferences. It does not post anything on GitHub.
+      </p>
+    </main>
   );
 }

@@ -55,7 +55,7 @@ export interface SkillsFormData {
 
 interface SkillsProps {
   onBack: () => void;
-  onComplete: () => void;
+  onComplete: () => Promise<void>;
   bio: string;
   githubHandle: string;
 }
@@ -89,10 +89,10 @@ function ChipGroup({
 }) {
   return (
     <fieldset>
-      <legend className="flex items-center gap-2 text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide font-mono">
+      <legend className="flex items-center gap-2 text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide ">
         <span>{label}</span>
         {selected.length > 0 && (
-          <span className="text-[11px] px-1.5 py-0.5 bg-zinc-900 text-white font-mono">
+          <span className="rounded-full text-[11px] px-1.5 py-0.5 bg-zinc-900 text-white ">
             {selected.length}
           </span>
         )}
@@ -107,9 +107,9 @@ function ChipGroup({
               id={`chip-${id}-${opt.replace(/[^a-z0-9]/gi, '-').toLowerCase()}`}
               onClick={() => onToggle(opt)}
               aria-pressed={active}
-              className={`px-2.5 py-1 text-xs font-mono border transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-900 focus:ring-offset-1 ${
+              className={`rounded-lg px-2.5 py-1 text-xs  border transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-1 ${
                 active
-                  ? 'bg-zinc-900 text-white border-zinc-900'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-600'
                   : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-900 hover:text-zinc-900'
               }`}
             >
@@ -125,7 +125,7 @@ function ChipGroup({
 // ── Main Component ───────────────────────────────────────────────────────────
 
 export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
-  const { user, refreshProfile } = useAuth();
+  const { user } = useAuth();
 
   const [languages, setLanguages] = useState<string[]>([]);
   const [frameworks] = useState<string[]>([]);
@@ -202,8 +202,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
         focusMode: discoveryFocus,
         minStars: discoveryFocus === 'global' ? 500 : 100,
       });
-      await refreshProfile();
-      onComplete();
+      await onComplete();
     } catch (err) {
       const e = err as Error;
       if (e.message?.includes("Could not find the 'experience_level' column")) {
@@ -219,11 +218,11 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <div>
         <h1 className="text-2xl font-bold tracking-tight mb-0.5">Define your skills.</h1>
-        <p className="text-zinc-500 font-mono text-xs">
-          Scout uses this to match you with issues you can actually solve.
+        <p className="text-zinc-500  text-xs">
+          Choose the technologies you know to find relevant issues.
         </p>
       </div>
 
@@ -231,9 +230,9 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
         <div
           id="skills-server-error"
           role="alert"
-          className="bg-red-50 border border-red-200 text-red-600 p-3 font-mono text-sm"
+          className="rounded-lg bg-red-50 border border-red-200 text-red-600 p-3  text-sm"
         >
-          [ERROR] {serverError}
+          {serverError}
         </div>
       )}
 
@@ -247,7 +246,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           onToggle={(v) => toggle(languages, setLanguages, v)}
         />
         {errors.languages && (
-          <p id="languages-error" role="alert" className="text-red-500 text-xs font-mono mt-1">
+          <p id="languages-error" role="alert" className="text-red-500 text-xs  mt-1">
             {errors.languages}
           </p>
         )}
@@ -266,7 +265,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
       <div className="flex flex-col gap-1.5">
         <label
           htmlFor="custom-skill-input"
-          className="text-xs font-semibold text-zinc-900 uppercase tracking-wide font-mono"
+          className="text-xs font-semibold text-zinc-900 uppercase tracking-wide "
         >
           Other Skills (Optional)
         </label>
@@ -283,12 +282,12 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
               }
             }}
             placeholder="Add any skill we missed (e.g. Docker, GraphQL, Elixir)"
-            className="flex-1 border border-zinc-300 px-3 py-1.5 text-xs font-mono focus:border-zinc-900 focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-xs  focus:border-emerald-600 focus:outline-none"
           />
           <button
             type="button"
             onClick={addCustomSkill}
-            className="px-3 py-1.5 text-xs font-mono font-bold border border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-800 transition-colors"
+            className="rounded-lg px-3 py-1.5 text-xs  font-bold border border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-zinc-800 transition-colors"
           >
             + Add
           </button>
@@ -300,7 +299,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
                 key={skill}
                 type="button"
                 onClick={() => setCustomSkills((prev) => prev.filter((s) => s !== skill))}
-                className="px-2.5 py-0.5 text-xs font-mono bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
+                className="rounded-lg px-2.5 py-0.5 text-xs  bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-red-50 hover:text-red-700 hover:border-red-300 transition-colors"
                 title="Click to remove"
               >
                 {skill} ×
@@ -313,24 +312,24 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
       {/* Experience Level */}
       <div className="flex flex-col gap-1">
         <fieldset>
-          <legend className="flex items-center justify-between text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide font-mono">
+          <legend className="flex items-center justify-between text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide ">
             <span>Experience Level *</span>
             <span
-              className="text-xs font-mono text-zinc-400 flex items-center gap-1 cursor-help hover:text-zinc-600 transition-colors normal-case"
+              className="text-xs  text-zinc-400 flex items-center gap-1 cursor-help hover:text-zinc-600 transition-colors normal-case"
               title="Calibrates discovery search: Beginners receive good-first-issues, Intermediates receive features, and Seniors receive core architecture tasks."
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>How Scout uses this</span>
+              <span>How matching works</span>
             </span>
           </legend>
-          <div className="flex gap-2.5" id="experience-level">
+          <div className="flex flex-wrap gap-2.5" id="experience-level">
             {EXPERIENCE_LEVELS.map((level) => (
               <label
                 key={level}
                 htmlFor={`exp-${level.toLowerCase()}`}
-                className={`flex items-center gap-2 px-3 py-1.5 border cursor-pointer font-mono text-xs transition-colors ${
+                className={`flex items-center gap-2 rounded-lg px-3 py-1.5 border cursor-pointer  text-xs transition-colors ${
                   experience === level
-                    ? 'border-zinc-900 bg-zinc-900 text-white'
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
                     : 'border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'
                 }`}
               >
@@ -344,7 +343,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
                     setExperience(level);
                     setErrors((e) => ({ ...e, experience: undefined }));
                   }}
-                  className="sr-only"
+                  className="h-3.5 w-3.5 accent-emerald-700"
                 />
                 {level}
               </label>
@@ -352,7 +351,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           </div>
         </fieldset>
         {errors.experience && (
-          <p id="experience-error" role="alert" className="text-red-500 text-xs font-mono mt-1">
+          <p id="experience-error" role="alert" className="text-red-500 text-xs  mt-1">
             {errors.experience}
           </p>
         )}
@@ -360,14 +359,14 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
 
       {/* Discovery Focus Preference */}
       <fieldset>
-        <legend className="text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide font-mono">
+        <legend className="text-xs font-semibold text-zinc-900 mb-1.5 uppercase tracking-wide ">
           Repo Preference (Changeable in Settings)
         </legend>
         <div className="flex flex-wrap gap-2">
           {[
             {
               id: 'balanced' as const,
-              label: 'Active Repos (100+ ★ · Best Merge Rate)',
+              label: 'Active Repos (100+ ★ · Active projects)',
             },
             {
               id: 'global' as const,
@@ -379,9 +378,9 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
               type="button"
               onClick={() => setDiscoveryFocus(opt.id)}
               aria-pressed={discoveryFocus === opt.id}
-              className={`px-3 py-1.5 text-xs font-mono border transition-colors ${
+              className={`rounded-lg px-3 py-1.5 text-xs  border transition-colors ${
                 discoveryFocus === opt.id
-                  ? 'border-zinc-900 bg-zinc-900 text-white'
+                  ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
                   : 'border-zinc-300 text-zinc-600 hover:border-zinc-900 hover:text-zinc-900'
               }`}
             >
@@ -397,7 +396,8 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           id="skills-back"
           type="button"
           onClick={onBack}
-          className="text-zinc-500 hover:text-zinc-900 font-bold font-mono text-sm flex items-center gap-1 transition-colors"
+          disabled={isLoading}
+          className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50 flex items-center gap-1"
         >
           <ArrowLeft size={14} /> Back
         </button>
@@ -407,7 +407,7 @@ export function Skills({ onBack, onComplete, bio, githubHandle }: SkillsProps) {
           type="button"
           onClick={handleSubmit}
           disabled={isLoading}
-          className="bg-emerald-500 text-white font-bold py-2.5 px-6 shadow-[4px_4px_0px_#18181b] border-2 border-zinc-900 hover:-translate-y-0.5 hover:shadow-[6px_6px_0px_#18181b] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all flex items-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />}
           {isLoading ? 'Saving...' : 'Finish Setup'}

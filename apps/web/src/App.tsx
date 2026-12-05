@@ -43,7 +43,7 @@ function ProtectedRoute({
   children: React.ReactNode;
   requireOnboarding?: boolean;
 }) {
-  const { user, userProfile, loading, profileError, refreshProfile } = useAuth();
+  const { user, hasCompletedOnboarding, loading, profileError, refreshProfile } = useAuth();
   const location = useLocation();
 
   if (!hasSupabaseConfig()) return <Navigate to="/signin" replace />;
@@ -51,8 +51,6 @@ function ProtectedRoute({
   if (!user) return <Navigate to="/signin" replace />;
   if (profileError)
     return <SessionError message={profileError} onRetry={() => void refreshProfile()} />;
-
-  const hasCompletedOnboarding = !!(userProfile?.bio?.trim() && userProfile?.github_handle?.trim());
 
   if (requireOnboarding && !hasCompletedOnboarding) {
     return <Navigate to="/signin/onboard" replace />;
