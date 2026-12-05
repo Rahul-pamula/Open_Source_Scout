@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-BT2z2drn.js";import{E as t}from"./index-v27Sgnr8.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`review`})}export{r as ReviewPage};
