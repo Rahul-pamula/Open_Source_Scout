@@ -1,12 +1,12 @@
-# Contributing to Open Source Scout
+# Contributing to GitPick
 
-Thank you for your interest in contributing to Open Source Scout!
+Thank you for your interest in contributing to GitPick!
 
 Please review our [Code of Conduct](CODE_OF_CONDUCT.md) and our [Coding Standards](CODING_STANDARDS.md) before participating in the community. All contributions must adhere to our zero-secrets policy and verification protocols.
 
 ## Project Structure
 
-This repository uses a custom structure containing a web app and a CLI tool. Note that there is **no root `package.json`**.
+This repository uses a custom structure containing a web app and a CLI tool. The root `package.json` manages npm workspaces; run `npm ci` from the repository root.
 
 - `apps/web`: The Vite/React frontend application.
 - `packages/cli`: The Node.js command-line setup wizard.
@@ -42,7 +42,7 @@ To keep `main` and Production safe, follow this step-by-step flow:
 
 1. **Create a feature branch** from `main` (e.g., `feat/issue-123-my-change`) and open a Pull Request targeting `main`.
 2. **Verify locally** before pushing (`npm --prefix apps/web run lint && npm --prefix apps/web test && npm --prefix apps/web run build` for frontend, or `npm --prefix packages/scout-mcp test` for MCP).
-3. **Test on Dev before merging (maintainers):** Push a `dev-fe-v*` or `dev-be-v*` tag from the feature branch to deploy to `/dev/` (`https://rahul-pamula.github.io/Open_Source_Scout/dev/`) and Dev Supabase without touching `main` or Production.
+3. **Test on Dev before merging (maintainers):** Push a `dev-fe-v*` or `dev-be-v*` tag from the feature branch to deploy to `/dev/` (`https://rahul-pamula.github.io/gitpick/dev/`) and Dev Supabase without touching `main` or Production.
 4. **Merge PR into `main`:** Once CI passes and Dev is verified, squash-merge the PR into `main`.
 5. **Release to Production (maintainers):** Push `prod-fe-v*` or `prod-be-v*` from `main` only after Dev verification succeeds.
 

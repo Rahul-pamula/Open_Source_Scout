@@ -1,9 +1,12 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireAuth } from '../_shared/auth.ts'
-import { githubAdapter } from '../_shared/github.ts'
+import { createGitHubClient } from '../_shared/github.ts'
 import { groqEvaluator } from '../_shared/groq.ts'
-import { claimDetectorService } from '../_shared/claimDetector.ts'
+import { claimDetector } from '../_shared/claimDetector.ts'
+
+import { parseGitHubTarget } from '../_shared/githubTarget.ts'
+import { errorStatus } from '../_shared/httpError.ts'
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -12,6 +15,7 @@ serve(async (req) => {
 
   try {
     await requireAuth(req)
+    const githubAdapter = createGitHubClient(req)
 
     if (req.method !== 'POST') {
       return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -21,16 +25,17 @@ serve(async (req) => {
     const { action } = body
 
     if (action === 'get_issue') {
-      const { owner, repo, number } = body
+      const { owner, repo, number } = parseGitHubTarget(body.owner, body.repo, body.number)
       if (!owner || !repo || !number) throw new Error('Missing owner, repo, or number')
-      const issue = await githubAdapter.fetchIssue(owner, repo, parseInt(number))
+      const issue = await githubAdapter.fetchIssue(owner, repo, number)
       return new Response(JSON.stringify({ data: issue }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
     
     if (action === 'get_comments') {
-      const { owner, repo, number, page = 1 } = body
+      const { owner, repo, number } = parseGitHubTarget(body.owner, body.repo, body.number)
+      const page = Math.max(1, Math.min(100, Number(body.page) || 1))
       if (!owner || !repo || !number) throw new Error('Missing owner, repo, or number')
-      const comments = await githubAdapter.fetchIssueComments(owner, repo, parseInt(number), page)
+      const comments = await githubAdapter.fetchIssueComments(owner, repo, number, page)
       return new Response(JSON.stringify({ data: comments }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
@@ -44,13 +49,14 @@ serve(async (req) => {
     if (action === 'claim_status') {
       const { issue, comments } = body
       if (!issue || !comments) throw new Error('Missing issue or comments')
-      const isClaimed = claimDetectorService.isIssueClaimed(issue, comments)
+      const result = await claimDetector.detectClaimStatus(issue, comments)
+      const isClaimed = result.claimStatus !== 'NONE'
       return new Response(JSON.stringify({ data: { isClaimed } }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
     return new Response(JSON.stringify({ error: 'Invalid action' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   } catch (error: any) {
     console.error('[dossier-function] Error:', error)
-    return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), { status: errorStatus(error), headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
   }
 })

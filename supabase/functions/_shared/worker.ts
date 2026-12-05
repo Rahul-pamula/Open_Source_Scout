@@ -1,5 +1,5 @@
 import { trackingService } from './tracking.ts';
-import { githubAdapter } from './github.ts';
+import type { GitHubAdapter } from './github.ts';
 import { claimDetector } from './claimDetector.ts';
 import { lockService } from './lock.ts';
 import { autonomyPolicyService } from './autonomyPolicy.ts';
@@ -18,7 +18,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 export class AutonomousWorker {
 
-  async runWorker(authHeader: string, userId: string, profile: any, count: number = 5) {
+  async runWorker(authHeader: string, userId: string, profile: any, count: number = 5, githubClient?: GitHubAdapter) {
+    if (!githubClient) throw new Error('Unauthorized: GitHub user token is required.');
     const boundedCount = Math.min(Math.max(Math.trunc(count || 5), 1), 5);
     console.log(`[Worker] Starting autonomous run for user: ${userId}, count: ${boundedCount}`);
     
@@ -43,7 +44,7 @@ export class AutonomousWorker {
     
     // 2. Fetch Discovered Issues scoped to the authenticated user
     const issues = await trackingService.getTasks(authHeader, userId);
-    const discoveredIssues = issues.filter(i => i.state === 'DISCOVERED' || i.state === 'QUEUED');
+    const discoveredIssues = issues.filter(i => ['DISCOVERED', 'QUEUED'].includes(i.state));
     
     console.log(`[Worker] Found ${discoveredIssues.length} DISCOVERED issues to process`);
     
@@ -61,7 +62,7 @@ export class AutonomousWorker {
       }
 
       try {
-        const success = await this.processIssue(authHeader, userId, profile, trackedIssue, policy);
+        const success = await this.processIssue(authHeader, userId, profile, trackedIssue, policy, githubClient);
         if (success) successCount++;
       } catch (error: any) {
         console.error(`[Worker] Error processing ${trackedIssue.repo_name}:`, error);
@@ -82,13 +83,13 @@ export class AutonomousWorker {
     console.log(`[Worker] Completed autonomous run for user: ${userId}. Successes: ${successCount}/${targets.length}`);
   }
 
-  private async processIssue(authHeader: string | undefined, userId: string, profile: any, trackedIssue: any, policy: any): Promise<boolean> {
+  private async processIssue(authHeader: string | undefined, userId: string, profile: any, trackedIssue: any, policy: any, githubClient: GitHubAdapter): Promise<boolean> {
     const [owner, repo] = trackedIssue.repo_name.split('/');
     const issueNumber = parseInt(trackedIssue.external_url.split('/').pop());
 
     // 1. Fetch Live Data
-    const liveIssue = await githubAdapter.fetchIssue(owner, repo, issueNumber);
-    const comments = await githubAdapter.fetchIssueComments(owner, repo, issueNumber, 1);
+    const liveIssue = await githubClient.fetchIssue(owner, repo, issueNumber);
+    const comments = await githubClient.fetchIssueComments(owner, repo, issueNumber, 1);
     const claim = await claimDetector.detectClaimStatus(liveIssue, comments);
 
     // 2. Evaluate
@@ -150,7 +151,7 @@ export class AutonomousWorker {
       );
 
       // 6. Post Comment
-      const postResult = await githubAdapter.postComment(owner, repo, issueNumber, draftResult.draft);
+      const postResult = await githubClient.postComment(owner, repo, issueNumber, draftResult.draft);
       
       // 7. Record Success
       await idempotencyService.recordSuccessfulEngagement(authHeader, idempotencyKey, postResult.commentId);

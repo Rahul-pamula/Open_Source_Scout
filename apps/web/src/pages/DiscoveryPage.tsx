@@ -49,9 +49,7 @@ export function DiscoveryPage() {
       <div className="bg-white border border-zinc-200 rounded-xl px-4 py-3 shadow-sm flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2.5">
           <Search size={16} className="text-emerald-600" />
-          <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">
-            Scouted Opportunities
-          </h2>
+          <h2 className="text-sm font-semibold text-zinc-900 tracking-tight">Recommended issues</h2>
           {ctx.scoutedIssues.length > 0 && (
             <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
               {filteredAndSortedIssues.length} match
@@ -65,6 +63,7 @@ export function DiscoveryPage() {
               <div className="flex items-center gap-1.5 text-xs">
                 <span className="text-zinc-500 font-medium">Min Score:</span>
                 <select
+                  aria-label="Minimum match score"
                   data-testid="relevance-threshold-select"
                   value={minScoreThreshold}
                   onChange={(e) => setMinScoreThreshold(Number(e.target.value))}
@@ -80,6 +79,7 @@ export function DiscoveryPage() {
               <div className="flex items-center gap-1.5 text-xs">
                 <span className="text-zinc-500 font-medium">Sort:</span>
                 <select
+                  aria-label="Sort opportunities"
                   data-testid="discovery-sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
@@ -103,8 +103,11 @@ export function DiscoveryPage() {
       </div>
 
       {ctx.discoveryError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl text-red-700 p-4 font-mono text-xs sm:text-sm shadow-xs">
-          [ERROR] {ctx.discoveryError}
+        <div
+          role="alert"
+          className="bg-red-50 border border-red-200 rounded-xl text-red-700 p-4 font-mono text-xs sm:text-sm shadow-xs"
+        >
+          {ctx.discoveryError}
         </div>
       )}
 
@@ -123,7 +126,7 @@ export function DiscoveryPage() {
             onClick={ctx.handleDiscover}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-5 rounded-lg shadow-xs transition-colors text-xs cursor-pointer"
           >
-            Trigger Manual Scan
+            Find matching issues
           </button>
         </div>
       ) : filteredAndSortedIssues.length === 0 ? (

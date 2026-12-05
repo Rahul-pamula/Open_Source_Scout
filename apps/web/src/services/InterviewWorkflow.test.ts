@@ -3,29 +3,27 @@ import assert from 'node:assert';
 import { validateAndNormalizeNotesUrl } from './interviewNotesService';
 import { calculateRelevanceScore } from '../utils/relevanceScorer';
 import { generateInterviewDefense } from '../utils/interviewDefenseGenerator';
-import { Task, IssueState } from '../types';
-import { UserProfile } from '../types/user';
-import { IssueScoringTarget } from '../types/relevance';
+import type { Task, IssueState, NormalizedIssue } from '../types';
+import type { UserProfile } from '../types/user';
+import type { IssueScoringTarget } from '../types/relevance';
 
 describe('InterviewWorkflow end-to-end lifecycle simulation', () => {
   const mockCandidateProfile: UserProfile = {
-    id: 'user-cand-99',
-    user_metadata: {
-      user_name: 'alex_engineer',
-      full_name: 'Alex Engineer',
-    },
+    bio: 'Full stack developer',
+    github_handle: 'alex_engineer',
+    automation_count_today: 0,
+    last_automation_date: '2026-12-05',
+    custom_comment_enabled: false,
+    custom_comment_text: null,
     skills: ['TypeScript', 'React', 'Node.js', 'PostgreSQL'],
     experience_level: 'Intermediate',
-    preferred_languages: ['TypeScript', 'JavaScript'],
-    preferred_frameworks: ['React', 'Node.js'],
   };
 
-  const rawDiscoveredIssue: IssueScoringTarget & {
-    id: string;
-    url: string;
-    repoName: string;
-    language: string;
-  } = {
+  const rawDiscoveredIssue: IssueScoringTarget & NormalizedIssue = {
+    repoUrl: 'https://github.com/facebook/react',
+    state: 'open',
+    isAssigned: false,
+    createdAt: new Date().toISOString(),
     id: 'iss-987',
     title: 'fix(pipeline): optimize task state transitions and add interview prep hooks',
     body: 'The active task pipeline needs deterministic status transitions and interview notes link support.',
@@ -57,7 +55,7 @@ describe('InterviewWorkflow end-to-end lifecycle simulation', () => {
     // Initial task created in DISCOVERED state
     let task: Task = {
       id: 'task-workflow-01',
-      user_id: mockCandidateProfile.id,
+      user_id: 'user-cand-99',
       platform: 'github',
       external_id: '987',
       external_url: rawDiscoveredIssue.url,
@@ -121,7 +119,7 @@ describe('InterviewWorkflow end-to-end lifecycle simulation', () => {
   it('Step 4: Interview Notes Capture - optimistic local state update and rollback resilience', () => {
     let completedTask: Task = {
       id: 'task-workflow-02',
-      user_id: mockCandidateProfile.id,
+      user_id: 'user-cand-99',
       platform: 'github',
       external_id: '987',
       external_url: rawDiscoveredIssue.url,
@@ -172,7 +170,7 @@ describe('InterviewWorkflow end-to-end lifecycle simulation', () => {
 
     const mergedPreparedTask: Task = {
       id: 'task-workflow-ready',
-      user_id: mockCandidateProfile.id,
+      user_id: 'user-cand-99',
       platform: 'github',
       external_id: '987',
       external_url: rawDiscoveredIssue.url,

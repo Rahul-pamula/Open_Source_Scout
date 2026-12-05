@@ -1,0 +1,104 @@
+{
+  "version": "5",
+  "redirects": {
+    "https://esm.sh/@supabase/supabase-js@2": "https://esm.sh/@supabase/supabase-js@2.120.0",
+    "https://esm.sh/iceberg-js@^0.8.1?target=denonext": "https://esm.sh/iceberg-js@0.8.1?target=denonext"
+  },
+  "remote": {
+    "https://deno.land/std@0.177.0/async/abortable.ts": "73acfb3ed7261ce0d930dbe89e43db8d34e017b063cf0eaa7d215477bf53442e",
+    "https://deno.land/std@0.177.0/async/deadline.ts": "c5facb0b404eede83e38bd2717ea8ab34faa2ffb20ef87fd261fcba32ba307aa",
+    "https://deno.land/std@0.177.0/async/debounce.ts": "adab11d04ca38d699444ac8a9d9856b4155e8dda2afd07ce78276c01ea5a4332",
+    "https://deno.land/std@0.177.0/async/deferred.ts": "42790112f36a75a57db4a96d33974a936deb7b04d25c6084a9fa8a49f135def8",
+    "https://deno.land/std@0.177.0/async/delay.ts": "73aa04cec034c84fc748c7be49bb15cac3dd43a57174bfdb7a4aec22c248f0dd",
+    "https://deno.land/std@0.177.0/async/mod.ts": "f04344fa21738e5ad6bea37a6bfffd57c617c2d372bb9f9dcfd118a1b622e576",
+    "https://deno.land/std@0.177.0/async/mux_async_iterator.ts": "70c7f2ee4e9466161350473ad61cac0b9f115cff4c552eaa7ef9d50c4cbb4cc9",
+    "https://deno.land/std@0.177.0/async/pool.ts": "fd082bd4aaf26445909889435a5c74334c017847842ec035739b4ae637ae8260",
+    "https://deno.land/std@0.177.0/async/retry.ts": "5efa3ba450ac0c07a40a82e2df296287b5013755d232049efd7ea2244f15b20f",
+    "https://deno.land/std@0.177.0/async/tee.ts": "47e42d35f622650b02234d43803d0383a89eb4387e1b83b5a40106d18ae36757",
+    "https://deno.land/std@0.177.0/http/server.ts": "cbb17b594651215ba95c01a395700684e569c165a567e4e04bba327f41197433",
+    "https://esm.sh/@supabase/auth-js@2.120.0/denonext/auth-js.mjs": "76bf4e685114093300b274fee23ffce8a16b0dd5700e828c0cce17838ee9cc29",
+    "https://esm.sh/@supabase/functions-js@2.120.0/denonext/functions-js.mjs": "566a1a26d3caae3d01fa60f0fa24f1cab32ca2e52086dcc8afb4720c9b20415f",
+    "https://esm.sh/@supabase/phoenix@0.4.5/denonext/phoenix.mjs": "40bd2a70829cd847848baac58e635bacd83fd62188f6624b44e2c295341004eb",
+    "https://esm.sh/@supabase/postgrest-js@2.120.0/denonext/postgrest-js.mjs": "8244785eb31adceaea1c9ea7b79c1f65579c1a0cbaaa0b126cba61d9094e47f4",
+    "https://esm.sh/@supabase/realtime-js@2.120.0/denonext/realtime-js.mjs": "7c126a2aac8dd7e28fdc26e688e8e53245b0caab1a667bd801947b4f22cdbb75",
+    "https://esm.sh/@supabase/storage-js@2.120.0/denonext/storage-js.mjs": "e72f8889d5958136e2898d4f89ad1e648ee2e61496028f86743bcb1431c84f0e",
+    "https://esm.sh/@supabase/supabase-js@2.120.0": "484d542d0bfa5fdc7cd2051ba452646d88c9d420128faf83d6a19f78d53c5e24",
+    "https://esm.sh/@supabase/supabase-js@2.120.0/denonext/dist/tracingRegistry.mjs": "ae3da2ce4f5d55a7d9af203ca091a8efeab5039156579fd925f19c69cccc6471",
+    "https://esm.sh/@supabase/supabase-js@2.120.0/denonext/supabase-js.mjs": "26ab6371b856250feb1ce1798824e56b88b38edc88863cffc697ca2e6fe424a7",
+    "https://esm.sh/groq-sdk@0.37.0": "89736f9cb3e25901898898b839759d41a5d8e5b58953467d6a710b91d95bef9f",
+    "https://esm.sh/groq-sdk@0.9.1": "603b262456f03f520894982d7de79a6f40d637d362f7beb3e7f9ec75c02352e3",
+    "https://esm.sh/iceberg-js@0.8.1/denonext/iceberg-js.mjs": "d839d81a2e3966500ca2cdd0c1cb458e9608bacfc91f7bb67a69b2e878dcdb4f",
+    "https://esm.sh/iceberg-js@0.8.1?target=denonext": "58c849d7fe2bf4eca4a84eb501e83c161a7d8c34ca1bec15a962b3bec3062633",
+    "https://esm.sh/tslib@2.8.1/denonext/tslib.mjs": "c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9"
+  },
+  "workspace": {
+    "packageJson": {
+      "dependencies": [
+        "npm:husky@^9.1.7",
+        "npm:lint-staged@^17.3.0",
+        "npm:prettier@^3.9.6"
+      ]
+    },
+    "members": {
+      "apps/web": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@playwright/test@^1.65.2",
+            "npm:@supabase/supabase-js@^2.112.3",
+            "npm:@tailwindcss/typography@~0.5.20",
+            "npm:@tailwindcss/vite@^4.3.3",
+            "npm:@testing-library/react@^16.3.3",
+            "npm:@types/node@^24.13.3",
+            "npm:@types/react-dom@^19.2.3",
+            "npm:@types/react-syntax-highlighter@^15.5.13",
+            "npm:@types/react@^19.2.17",
+            "npm:@vitejs/plugin-react@^6.0.4",
+            "npm:autoprefixer@^10.5.4",
+            "npm:jsdom@^29.1.1",
+            "npm:lucide-react@^1.33.0",
+            "npm:oxlint@^1.75.0",
+            "npm:postcss@^8.5.26",
+            "npm:react-dom@^19.2.8",
+            "npm:react-markdown@^10.1.0",
+            "npm:react-router-dom@^7.18.2",
+            "npm:react-syntax-highlighter@^16.1.1",
+            "npm:react@^19.2.8",
+            "npm:rehype-raw@7",
+            "npm:rehype-sanitize@6",
+            "npm:remark-gfm@^4.0.1",
+            "npm:tailwindcss@^4.3.3",
+            "npm:tsx@^4.23.15",
+            "npm:typescript@~6.0.2",
+            "npm:vite@^8.2.0",
+            "npm:vitest@^4.1.12"
+          ]
+        }
+      },
+      "packages/cli": {
+        "packageJson": {
+          "dependencies": [
+            "npm:chalk@^5.3.0",
+            "npm:enquirer@^2.4.1",
+            "npm:execa@^8.0.1",
+            "npm:ora@^7.0.1"
+          ]
+        }
+      },
+      "packages/scout-mcp": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@modelcontextprotocol/sdk@^1.6.1",
+            "npm:@supabase/supabase-js@^2.49.1",
+            "npm:@types/node@^22.13.9",
+            "npm:gray-matter@^4.0.3",
+            "npm:tree-kill@^1.2.2",
+            "npm:tsup@^8.4.0",
+            "npm:tsx@^4.23.15",
+            "npm:typescript@^5.8.2",
+            "npm:zod@^4.6.7"
+          ]
+        }
+      }
+    }
+  }
+}

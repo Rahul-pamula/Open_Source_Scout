@@ -1000,8 +1000,8 @@ export function formatJsonRpcError(error: any) {
 
   if (error instanceof z.ZodError) {
     code = McpErrorCode.InvalidParams;
-    message = `Invalid parameters: ${error.errors.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')}`;
-    data = error.errors;
+    message = `Invalid parameters: ${error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ')}`;
+    data = error.issues;
   } else if (message.includes('Search string not found') || message.includes('Ambiguous match')) {
     code = McpErrorCode.InvalidParams;
   } else if (message.includes('Unknown tool')) {

@@ -79,11 +79,13 @@ jobs:
         run: |
           for fn in supabase/functions/*/index.ts; do
             echo "Checking $fn"
-            deno check "$fn" || true
+            deno check "$fn"
           done
 
       - name: Setup Supabase CLI
-        run: npm install -g supabase@latest
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.108.0
 
       - name: Link & Push Dev Migrations + Edge Functions
         env:
@@ -91,7 +93,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase db push --remote --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
+          supabase db push --linked --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then
@@ -161,11 +163,13 @@ jobs:
         run: |
           for fn in supabase/functions/*/index.ts; do
             echo "Checking $fn"
-            deno check "$fn" || true
+            deno check "$fn"
           done
 
       - name: Setup Supabase CLI
-        run: npm install -g supabase@latest
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.108.0
 
       - name: Link & Push Prod Migrations + Edge Functions
         env:
@@ -173,7 +177,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase db push --remote --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
+          supabase db push --linked --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then

@@ -1,3 +1,4 @@
+import { errorStatus } from '../_shared/httpError.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireAuth } from '../_shared/auth.ts'
 import { trackingService } from '../_shared/tracking.ts'
@@ -20,7 +21,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json()
     const { action } = body
-    const authHeader = req.headers.get('Authorization') || undefined
+    const authHeader = req.headers.get('Authorization')!
 
     if (action === 'list') {
       const { state, limit = 50 } = body
@@ -132,7 +133,7 @@ Deno.serve(async (req: Request) => {
 
     return new Response(
       JSON.stringify({ error: err.message || 'Internal Server Error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      { status: errorStatus(error), headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
 })

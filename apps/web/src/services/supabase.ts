@@ -6,8 +6,12 @@ const normalizeSupabaseValue = (value: string | null | undefined) => {
 };
 
 const readStorageItem = (key: string) => {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
-  return normalizeSupabaseValue(window.localStorage.getItem(key));
+  try {
+    if (typeof window === 'undefined') return null;
+    return normalizeSupabaseValue(window.localStorage.getItem(key));
+  } catch {
+    return null;
+  }
 };
 
 const getStoredUrl = () => {
@@ -55,7 +59,26 @@ export const setSupabaseConfig = (url: string, key: string) => {
     throw new Error('Supabase URL and anon key are required.');
   }
 
-  localStorage.setItem('OSS_SUPABASE_URL', normalizedUrl);
+  let parsed: URL;
+  try {
+    parsed = new URL(normalizedUrl);
+  } catch {
+    throw new Error('Enter a valid Supabase project URL.');
+  }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  if (
+    (parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) ||
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.pathname !== '/'
+  ) {
+    throw new Error(
+      'Use an HTTPS project URL without a path, credentials, or query parameters. HTTP is supported only for localhost.',
+    );
+  }
+  localStorage.setItem('OSS_SUPABASE_URL', parsed.origin);
   localStorage.setItem('OSS_SUPABASE_ANON_KEY', normalizedKey);
 };
 
