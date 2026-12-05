@@ -111,3 +111,30 @@ it('does not hide failed stage changes', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Mark assigned' }));
   await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Connection lost'));
 });
+
+it('offers interview preparation only after merge and copies an evidence outline without API calls', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+  try {
+    mount('merged', [
+      task('9', 'COMPLETED', { pr_url: 'https://github.com/owner/project/pull/21' }),
+    ]);
+    expect(screen.queryByText('Prepare interview notes')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Contribution 9/ }));
+    const summary = screen.getByText('Prepare interview notes');
+    expect(summary.closest('details')?.open).toBe(false);
+    fireEvent.click(summary);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy notes template' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(writeText.mock.calls[0][0]).toContain('https://github.com/owner/project/pull/21');
+    expect(writeText.mock.calls[0][0]).toContain('[What did I personally change?');
+    expect(writeText.mock.calls[0][0]).not.toContain('I identified and resolved');
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    cleanup();
+    mount('review', [task('10', 'ASSIGNED', { contribution_checklist: { under_review: true } })]);
+    fireEvent.click(screen.getByRole('button', { name: /Contribution 10/ }));
+    expect(screen.queryByText('Prepare interview notes')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

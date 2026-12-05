@@ -583,6 +583,12 @@ export function MissionControl() {
       {/* Dossier Side Panel Overlay */}
       {dossierProps && (
         <DossierPanel
+          key={`${dossierProps.owner}/${dossierProps.repo}/${dossierProps.number}`}
+          trackedIssue={trackedIssues.find(
+            (task) =>
+              (task.external_url || task.github_issue_url) ===
+              `https://github.com/${dossierProps.owner}/${dossierProps.repo}/issues/${dossierProps.number}`,
+          )}
           owner={dossierProps.owner}
           repo={dossierProps.repo}
           number={dossierProps.number}
