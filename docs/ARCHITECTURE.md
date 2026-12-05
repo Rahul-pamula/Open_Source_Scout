@@ -1,80 +1,32 @@
-# Architecture: Open Source Scout (BYOB)
+# GitPick architecture
 
-> **NOTICE: SCOUT EVOLUTION (V1 vs V2)**
->
-> This document describes the **Scout v1 (BYOB Cloud Web App)** architecture and web dashboard.
->
-> For the **Scout v2 autonomous coding engine**, Git worktrees, MCP protocols, and the 12-skill framework, please see [SCOUT_V2_ARCHITECTURE.md](../SCOUT_V2_ARCHITECTURE.md).
+GitPick has a static React application on GitHub Pages and a Supabase backend. The optional local MCP package runs independently on the developer’s computer.
 
-## Vision
-
-Open Source Scout is an autonomous open-source contribution discovery and engagement agent.
-
-The fundamental product philosophy is: **Scout, don't code.**
-The Scout Agent discovers and manages the contribution workflow, but the user performs the actual software implementation.
-
-Crucially, Open Source Scout operates on a **Bring Your Own Backend (BYOB)** model. There are zero central servers. Every user owns their own backend infrastructure, ensuring 100% data sovereignty.
-
-## BYOB Architecture
-
-The system eliminates traditional backend APIs in favor of a universal static frontend connecting dynamically to self-hosted serverless environments.
-
-```text
-                OPEN SOURCE SCOUT
-                       │
-         ┌─────────────┴─────────────┐
-         │                           │
-    STATIC FRONTEND          USER'S PERSONAL BACKEND
-         │                           │
-    React PWA (Universal)       Supabase PostgreSQL
-    Deployed on GitHub Pages    Supabase Edge Functions
-    localStorage Keys           Secure Vault (Secrets)
-         │                           │
-         └─────────────┬─────────────┘
-                       │
-                  External APIs
-                       │
-              GitHub & Groq (LLMs)
+```mermaid
+flowchart LR
+    Browser[React on GitHub Pages] --> Auth[Supabase Auth]
+    Browser --> Edge[Authenticated Edge Functions]
+    Edge --> DB[PostgreSQL with ownership policies]
+    Edge --> GitHub[GitHub API]
+    Edge --> AI[Optional AI provider]
 ```
 
-## Core Components
+## Frontend
 
-1. **Frontend**: React + Vite. This is a single, static web app hosted centrally. It acts purely as a UI layer.
-2. **Edge Functions**: The primary security boundary and backend logic. Written in Deno, they handle GitHub API calls, Groq evaluation, deterministic filtering, and database updates.
-3. **Database**: The user's personal Supabase PostgreSQL instance is the canonical source of truth for their application state (profiles, evaluations, engagement history).
+`apps/web` uses React, TypeScript, Vite, and Tailwind. Routes are split into lazy-loaded modules. Discovery renders detailed cards; the contribution stages share a compact list with expandable details. `pipelineStage.ts` provides one classification for counts and rows.
 
-## The Pipeline Lifecycle & Optimistic UI
+Auth subscribes synchronously and loads the user profile separately with deduplication, stale-response protection, and retry. OAuth returns to the actual Pages directory entry, avoiding a callback through a missing static path. The Pages 404 handler restores direct app and docs routes.
 
-The Mission Control pipeline is driven by a state machine tracking the lifecycle of an issue:
+Discovery cache keys include account and backend environment, with expiry and malformed-storage handling. The pipeline loads through one backend request. A failed request produces a retry state rather than a misleading empty list.
 
-`DISCOVERED` ➔ `EVALUATED` ➔ `DRAFTED` ➔ `ENGAGED` ➔ `ASSIGNED` ➔ `COMPLETED`
+## Backend
 
-_(Issues can also be marked `REJECTED` at any point, and optionally restored back to `ENGAGED` later)._
+Each user-facing Edge Function verifies the Supabase session. Posting and contribution verification also check the GitHub token’s account against the authenticated GitHub identity. The browser never receives service credentials.
 
-### Client-Driven Automation
+`engage` saves the issue before reserving and sending a comment. The reservation is committed before the GitHub POST. A comment includes a request marker. The final database update confirms the comment and activates the task atomically. If the network outcome is uncertain, a read-only GitHub check can recover it without reposting.
 
-Rather than relying on a heavy server-side background worker, automation is **client-driven**.
-The frontend `handleAutomateProcess` orchestrates the loop:
+`tracking` owns pipeline reads, stage changes, notes, PR links, and recovery. `sync` checks a bounded batch using the user’s GitHub token. It does not infer assignment from arbitrary comments or treat a closed issue as proof of merge.
 
-1. Grabs a batch of `DISCOVERED` issues.
-2. Locks the issue by setting its state to `DRAFTED` in the database.
-3. Invokes the `engage` edge function to post the claim comment on GitHub.
-4. Updates the state to `ENGAGED` upon success.
-   This ensures the user's browser stays in control of the pace and visibility of the automation.
+## Deployment
 
-### Optimistic UI
-
-The frontend employs an **Optimistic UI** architecture for a fast user experience.
-When a user manually moves an issue across the pipeline (e.g. `ENGAGED` ➔ `ASSIGNED`), the frontend:
-
-1. Immediately updates the local React state so the UI reacts instantly.
-2. Registers a `pendingIssues` lock to prevent duplicate user interactions.
-3. Sends the state update to Supabase.
-4. Protects the local state against stale `fetchPipeline` asynchronous responses overwriting the new optimistic state.
-5. Rolls back the UI if the backend request fails.
-
-## Security & Secrets
-
-- **Public Keys:** The `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are stored in the browser's `localStorage`. They are public by design.
-- **Row Level Security (RLS):** The database enforces strict RLS. The Anon Key is useless without a valid GitHub OAuth session.
-- **Private Secrets:** `GITHUB_TOKEN` and `GROQ_API_KEY` are never exposed to the frontend. They are stored in the Supabase Vault.
+Dev and Prod have separate Supabase projects and Pages paths. Frontend and backend releases have separate tags. Deploy and verify Dev before merging; production tags must originate from main. GitHub Pages remains the only frontend host.

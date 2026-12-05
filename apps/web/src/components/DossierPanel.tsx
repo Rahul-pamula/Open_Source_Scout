@@ -1,3 +1,4 @@
+import { edgeError } from '../services/edgeError';
 import { useState, useEffect, useRef } from 'react';
 import {
   X,
@@ -6,7 +7,6 @@ import {
   Copy,
   Check,
   CheckCircle,
-  Terminal,
   Calculator,
   ChevronDown,
   ChevronUp,
@@ -24,6 +24,7 @@ interface DossierPanelProps {
   repo: string;
   number: string;
   onClose: () => void;
+  onUpdated?: () => Promise<void>;
 }
 
 type DraftState =
@@ -38,7 +39,7 @@ type DraftState =
   | 'POSTED'
   | 'POST_ERROR';
 
-export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps) {
+export function DossierPanel({ owner, repo, number, onClose, onUpdated }: DossierPanelProps) {
   const { user, session, userProfile } = useAuth();
 
   const [issue, setIssue] = useState<NormalizedIssue | null>(null);
@@ -65,15 +66,43 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
 
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // Focus management and Escape key
+  // Keep keyboard focus inside the modal and return it to the trigger on close.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const previous = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab' || !panel) return;
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>(
+          'button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]',
+        ),
+      ).filter((element) => element.getClientRects().length > 0);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first) {
+        event.preventDefault();
+        panel.focus();
+      } else if (
+        event.shiftKey &&
+        (document.activeElement === first || document.activeElement === panel)
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
-    // Focus panel for accessibility
-    if (panelRef.current) panelRef.current.focus();
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    panel?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
   }, [onClose]);
 
   useEffect(() => {
@@ -84,6 +113,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
         setIsLoading(true);
         setGithubError(null);
         setAiError(null);
+        setTask(null);
 
         // 1. Fetch GitHub Facts
         setLoadingStep('Fetching GitHub facts...');
@@ -99,6 +129,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
 
         const fetchedIssue = issueResData.data;
         if (mounted) setIssue(fetchedIssue);
+        if (mounted) setIsLoading(false);
 
         // Calculate 100-point mathematical relevance breakdown
         let breakdown: RelevanceScoreBreakdown | null = null;
@@ -135,16 +166,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
         // 2. Fetch AI Analysis (Independent of GitHub success so it doesn't break facts)
         setLoadingStep('Running Scout AI analysis...');
 
-        // Get user profile first
-        let profileStr = 'I am a developer looking for issues.';
-        if (user) {
-          const { data: profileData } = await supabase
-            .from('users')
-            .select('bio')
-            .eq('id', user.id)
-            .maybeSingle();
-          if (profileData?.bio) profileStr = profileData.bio;
-        }
+        const profileStr = userProfile?.bio || 'I am a developer looking for issues.';
 
         const { data: evalResData, error: evalError } = await supabase.functions.invoke(
           'evaluate',
@@ -271,7 +293,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
     setDraftError(null);
 
     try {
-      const { error: postError } = await supabase.functions.invoke('engage', {
+      const { data: postData, error: postError } = await supabase.functions.invoke('engage', {
         headers: getGitHubTokenHeaders(session),
         body: {
           owner,
@@ -283,54 +305,12 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
       });
 
       if (postError) {
-        throw new Error(postError.message || 'Failed to post comment.');
+        throw new Error(await edgeError(postError));
       }
 
-      // If we reach here, GitHub post was successful!
-      // Attempt tracking update
-      let trackingSucceeded = false;
-      try {
-        const { data: trackingData } = await supabase.functions.invoke('tracking', {
-          body: { action: 'list' },
-        });
-        if (trackingData?.data) {
-          const tracked = trackingData.data.find(
-            (i: any) => (i.external_url || i.github_issue_url) === issue?.url,
-          );
-          if (tracked) {
-            const { error: trackErr } = await supabase.functions.invoke('tracking', {
-              body: { action: 'update_state', id: tracked.id, state: 'ENGAGED' },
-            });
-            if (!trackErr) trackingSucceeded = true;
-          } else if (issue) {
-            const { error: saveError } = await supabase.functions.invoke('tracking', {
-              body: {
-                action: 'save',
-                issueData: {
-                  external_url: issue.url,
-                  github_issue_url: issue.url,
-                  external_id: number,
-                  platform: 'github',
-                  title: issue.title,
-                  repo_name: issue.repoName,
-                  initial_state: 'ENGAGED',
-                  claimed_via: 'MANUAL',
-                },
-              },
-            });
-            trackingSucceeded = !saveError;
-          }
-        }
-      } catch (trackError) {
-        console.error('Tracking update failed:', trackError);
-      }
-
-      if (!trackingSucceeded) {
-        setDraftError(
-          "Comment posted successfully, but Scout couldn't update your tracking status.",
-        );
-      }
-
+      if (postData?.data?.trackingPending)
+        setDraftError('Comment posted. Use Check GitHub in Saved to finish syncing the request.');
+      await onUpdated?.();
       setDraftState('POSTED');
     } catch (err: any) {
       if (err.message.includes('timeout') || err.message.includes('fetch failed')) {
@@ -341,6 +321,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
         setDraftError(err.message || 'Failed to post comment.');
       }
       setDraftState('POST_ERROR');
+      await onUpdated?.();
     }
   };
 
@@ -373,7 +354,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
             </div>
             <h2
               id="dossier-title"
-              className="text-xl md:text-2xl font-bold tracking-tight text-zinc-900 leading-tight truncate"
+              className="text-xl md:text-2xl font-semibold tracking-tight text-zinc-900 leading-tight truncate"
             >
               {issue?.title || 'Loading...'}
             </h2>
@@ -405,7 +386,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                 <div className="flex items-center gap-2 mb-4">
                   <h3
                     id="ai-analysis-heading"
-                    className="text-xs font-bold tracking-widest uppercase text-emerald-600"
+                    className="text-xs font-semibold tracking-widest uppercase text-emerald-600"
                   >
                     SCOUT AI ANALYSIS
                   </h3>
@@ -421,21 +402,23 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                     {aiError}
                   </div>
                 ) : evaluation ? (
-                  <div className="bg-white border-2 border-zinc-900 shadow-[4px_4px_0px_#18181b] p-5 flex flex-col gap-5">
+                  <div className="bg-white rounded-lg border border-zinc-900 p-5 flex flex-col gap-5">
                     {/* Match Score & Intent */}
                     <div className="flex justify-between items-end border-b border-zinc-100 pb-4">
                       <div>
                         <span className="block font-mono text-[10px] tracking-widest text-zinc-400 mb-1">
                           ALIGNMENT
                         </span>
-                        <span className="text-sm font-bold text-zinc-900">{evaluation.intent}</span>
+                        <span className="text-sm font-semibold text-zinc-900">
+                          {evaluation.intent}
+                        </span>
                       </div>
                       <div className="text-right">
                         <span className="block font-mono text-[10px] tracking-widest text-zinc-400 mb-1">
                           MATCH SCORE
                         </span>
                         <span
-                          className={`text-3xl font-bold font-mono leading-none ${
+                          className={`text-3xl font-semibold font-mono leading-none ${
                             evaluation.matchScore >= 80
                               ? 'text-emerald-500'
                               : evaluation.matchScore >= 50
@@ -502,7 +485,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                             </span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs font-bold text-emerald-600">
+                            <span className="font-mono text-xs font-semibold text-emerald-600">
                               {relevanceBreakdown.total}/100 pts
                             </span>
                             {showScoreBreakdown ? (
@@ -553,7 +536,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                                 </span>
                               </div>
                             )}
-                            <div className="flex justify-between items-center border-t border-zinc-300 pt-2 font-bold text-zinc-900">
+                            <div className="flex justify-between items-center border-t border-zinc-300 pt-2 font-semibold text-zinc-900">
                               <span>Deterministic Aggregate:</span>
                               <span className="text-emerald-600">
                                 {relevanceBreakdown.total} / 100 pts
@@ -597,7 +580,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                             <Shield size={16} className="text-indigo-600" />
                             <h3
                               id="interview-defense-heading"
-                              className="text-xs font-bold tracking-widest uppercase text-indigo-600"
+                              className="text-xs font-semibold tracking-widest uppercase text-indigo-600"
                             >
                               INTERVIEW DEFENSE CHEAT-SHEET
                             </h3>
@@ -622,7 +605,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                           </button>
                         </div>
 
-                        <div className="bg-indigo-50/50 border-2 border-indigo-900 shadow-[4px_4px_0px_#312e81] p-5 flex flex-col gap-4">
+                        <div className="bg-indigo-50/50 rounded-lg border border-indigo-900 p-5 flex flex-col gap-4">
                           <div>
                             <span className="block font-mono text-[10px] tracking-widest text-indigo-700 uppercase mb-1">
                               Elevator Pitch (30-Second Summary)
@@ -642,7 +625,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                                   key={idx}
                                   className="text-xs text-zinc-700 bg-white p-2.5 border border-indigo-100 flex items-start gap-2"
                                 >
-                                  <span className="font-mono text-indigo-600 font-bold">
+                                  <span className="font-mono text-indigo-600 font-semibold">
                                     0{idx + 1}.
                                   </span>
                                   <span>{point}</span>
@@ -662,12 +645,12 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                 <div className="flex items-center justify-between mb-4">
                   <h3
                     id="github-facts-heading"
-                    className="text-xs font-bold tracking-widest uppercase text-zinc-400"
+                    className="text-xs font-semibold tracking-widest uppercase text-zinc-400"
                   >
                     SOURCE: GITHUB
                   </h3>
                   <span
-                    className={`text-[10px] font-mono px-2 py-0.5 font-bold border uppercase tracking-wider ${
+                    className={`text-[10px] font-mono px-2 py-0.5 font-semibold border uppercase tracking-wider ${
                       issue.state === 'open'
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                         : 'border-zinc-200 bg-zinc-50 text-zinc-600'
@@ -694,7 +677,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                 {/* Markdown Body */}
                 <div className="bg-white border border-zinc-200 shadow-sm flex flex-col">
                   <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-100 bg-zinc-50">
-                    <span className="font-mono text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                    <span className="font-mono text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                       Raw Markdown
                     </span>
                     {issue.body && (
@@ -726,147 +709,26 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                     href={issue.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center text-xs font-bold tracking-widest uppercase text-emerald-600 hover:text-emerald-700 transition-colors"
+                    className="inline-flex items-center text-xs font-semibold tracking-widest uppercase text-emerald-600 hover:text-emerald-700 transition-colors"
                   >
                     View on GitHub <ExternalLink size={14} className="ml-1" />
                   </a>
                 </div>
               </section>
 
-              {/* GITHUB ACTIVITY */}
-              {trackedIssue &&
-                (trackedIssue.github_assignee_login ||
-                  (trackedIssue.github_activity && trackedIssue.github_activity.length > 0)) && (
-                  <section
-                    aria-labelledby="activity-heading"
-                    className="pt-6 border-t border-zinc-200"
-                  >
-                    <h3
-                      id="activity-heading"
-                      className="text-xs font-bold tracking-widest uppercase text-zinc-400 mb-4"
-                    >
-                      GITHUB ACTIVITY
-                    </h3>
-                    <div className="flex flex-col gap-3 font-mono text-xs">
-                      {trackedIssue.github_assignee_login && (
-                        <div className="flex items-center gap-2 text-emerald-700 bg-emerald-50 border border-emerald-100 p-2">
-                          <span>👤</span>
-                          <span>
-                            {trackedIssue.github_assignee_login.toLowerCase() ===
-                            user?.user_metadata?.github_handle?.toLowerCase()
-                              ? 'Assigned to you'
-                              : `Assigned to @${trackedIssue.github_assignee_login}`}
-                          </span>
-                        </div>
-                      )}
-                      {trackedIssue.github_activity &&
-                        trackedIssue.github_activity.map((activity: any, idx: number) => (
-                          <div
-                            key={idx}
-                            className="flex items-start gap-2 text-zinc-700 bg-zinc-50 border border-zinc-100 p-2"
-                          >
-                            <span className="mt-0.5">💬</span>
-                            <div className="flex flex-col">
-                              <span className="font-bold text-zinc-900">
-                                @{activity.author} commented
-                              </span>
-                              <span className="text-zinc-500 line-clamp-2 mt-1">
-                                {activity.body}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  </section>
-                )}
+              {trackedIssue && (
+                <p className="rounded-lg bg-zinc-50 p-3 text-sm text-zinc-600">
+                  This issue is already in your pipeline. Use its expanded row to update progress,
+                  link a pull request, or check GitHub.
+                </p>
+              )}
 
-              {/* CONTRIBUTION CHECKLIST */}
-              {trackedIssue &&
-                (trackedIssue.state === 'ASSIGNED' || trackedIssue.state === 'ENGAGED') && (
-                  <section
-                    aria-labelledby="checklist-heading"
-                    className="pt-6 border-t border-zinc-200"
-                  >
-                    <h3
-                      id="checklist-heading"
-                      className="text-xs font-bold tracking-widest uppercase text-emerald-600 mb-4 flex items-center gap-2"
-                    >
-                      <Terminal size={14} /> CONTRIBUTION CHECKLIST
-                    </h3>
-                    <div className="flex flex-col gap-2 font-mono text-xs">
-                      {['work_done', 'pr_sent', 'merged', 'issue_closed'].map((key) => {
-                        const isChecked = trackedIssue.contribution_checklist?.[key];
-                        const labels: any = {
-                          work_done: 'Work Done',
-                          pr_sent: 'PR Sent',
-                          merged: 'Merged',
-                          issue_closed: 'Issue Closed',
-                        };
-                        return (
-                          <label
-                            key={key}
-                            className="flex items-center gap-3 p-3 bg-zinc-50 border border-zinc-200 cursor-pointer hover:bg-emerald-50 hover:border-emerald-200 transition-colors"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={!!isChecked}
-                              onChange={async (e) => {
-                                const updated = {
-                                  ...trackedIssue.contribution_checklist,
-                                  [key]: e.target.checked,
-                                };
-                                setTask({
-                                  ...trackedIssue,
-                                  contribution_checklist: updated,
-                                });
-                                try {
-                                  const { error } = await supabase.functions.invoke('tracking', {
-                                    body: {
-                                      action: 'update_checklist',
-                                      id: trackedIssue.id,
-                                      checklist: updated,
-                                    },
-                                  });
-                                  if (error) throw error;
-                                  if (key === 'merged' && e.target.checked) {
-                                    await supabase.functions.invoke('tracking', {
-                                      body: {
-                                        action: 'update_state',
-                                        id: trackedIssue.id,
-                                        state: 'COMPLETED',
-                                      },
-                                    });
-                                    setTask({
-                                      ...trackedIssue,
-                                      state: 'COMPLETED',
-                                      contribution_checklist: updated,
-                                    });
-                                  }
-                                } catch (err: any) {
-                                  console.error('Failed to update checklist:', err);
-                                }
-                              }}
-                              className="w-4 h-4 text-emerald-600 border-zinc-300 rounded focus:ring-emerald-500 cursor-pointer"
-                            />
-                            <span
-                              className={`${isChecked ? 'line-through text-zinc-400' : 'text-zinc-700 font-bold'}`}
-                            >
-                              {labels[key]}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-
-              {/* HOW DO YOU WANT TO ENGAGE? */}
               {(!trackedIssue ||
                 (trackedIssue.state !== 'ASSIGNED' && trackedIssue.state !== 'COMPLETED')) && (
                 <section aria-labelledby="engage-heading" className="pt-6 border-t border-zinc-200">
                   <h3
                     id="engage-heading"
-                    className="text-xs font-bold tracking-widest uppercase text-zinc-400 mb-6"
+                    className="text-xs font-semibold tracking-widest uppercase text-zinc-400 mb-6"
                   >
                     CLAIM THIS ISSUE
                   </h3>
@@ -879,9 +741,9 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <button
                           onClick={handleGenerateAIDraft}
-                          className="text-left bg-emerald-50 border border-emerald-200 p-4 hover:border-emerald-600 hover:shadow-[4px_4px_0px_#059669] transition-all focus:outline-none focus:ring-2 focus:ring-emerald-600 group md:col-span-2"
+                          className="text-left bg-emerald-50 border border-emerald-200 p-4 hover:border-emerald-600 transition-all focus:outline-none focus:ring-2 focus:ring-emerald-600 group md:col-span-2"
                         >
-                          <div className="font-bold text-emerald-900 mb-1 group-hover:text-emerald-700 transition-colors flex items-center gap-2">
+                          <div className="font-semibold text-emerald-900 mb-1 group-hover:text-emerald-700 transition-colors flex items-center gap-2">
                             ✨ Context-Aware AI Draft
                           </div>
                           <div className="text-xs text-emerald-700 font-mono">
@@ -893,9 +755,9 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                           <button
                             key={template.id}
                             onClick={() => handleSelectTemplate(template.id)}
-                            className="text-left bg-white border border-zinc-200 p-4 hover:border-zinc-900 hover:shadow-[4px_4px_0px_#18181b] transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900 group"
+                            className="text-left bg-white border border-zinc-200 p-4 hover:border-zinc-900 transition-all focus:outline-none focus:ring-2 focus:ring-zinc-900 group"
                           >
-                            <div className="font-bold text-zinc-900 mb-1 group-hover:text-emerald-600 transition-colors">
+                            <div className="font-semibold text-zinc-900 mb-1 group-hover:text-emerald-600 transition-colors">
                               💬 {template.label}
                             </div>
                             <div className="text-xs text-zinc-500 font-mono line-clamp-2">
@@ -906,10 +768,10 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-white border-2 border-zinc-900 p-4 shadow-[4px_4px_0px_#18181b] flex flex-col gap-4">
+                    <div className="bg-white rounded-lg border border-zinc-900 p-4 flex flex-col gap-4">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h4 className="font-bold text-zinc-900">Review & Post Comment</h4>
+                          <h4 className="font-semibold text-zinc-900">Review & Post Comment</h4>
                           <span className="block font-mono text-[10px] tracking-widest text-emerald-600 mb-1 uppercase">
                             This will post publicly to @{owner}/{repo} #{number}
                           </span>
@@ -920,7 +782,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                             setDraftText('');
                             setDraftError(null);
                           }}
-                          className="text-zinc-400 hover:text-zinc-900 transition-colors text-xs font-bold tracking-widest uppercase"
+                          className="text-zinc-400 hover:text-zinc-900 transition-colors text-xs font-semibold tracking-widest uppercase"
                         >
                           Cancel
                         </button>
@@ -938,7 +800,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                           <div className="font-mono text-sm text-red-600">{draftError}</div>
                           <button
                             onClick={() => setDraftState('IDLE')}
-                            className="bg-white text-zinc-700 font-bold py-2 px-6 border border-zinc-300 hover:bg-zinc-50 text-xs tracking-widest uppercase"
+                            className="bg-white text-zinc-700 font-semibold py-2 px-6 border border-zinc-300 hover:bg-zinc-50 text-xs tracking-widest uppercase"
                           >
                             Return to Templates
                           </button>
@@ -970,7 +832,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                           <div className="flex gap-3 mt-2">
                             <button
                               onClick={handlePostComment}
-                              className="w-full bg-emerald-600 text-white font-bold py-3 border border-emerald-700 shadow-[2px_2px_0px_#065f46] hover:-translate-y-px hover:shadow-[3px_3px_0px_#065f46] active:translate-x-px active:translate-y-px active:shadow-none transition-all text-xs tracking-widest uppercase flex justify-center items-center gap-2"
+                              className="w-full bg-emerald-600 text-white font-semibold py-3 border border-emerald-700 active:shadow-none transition-all text-xs tracking-widest uppercase flex justify-center items-center gap-2"
                             >
                               Claim Issue
                             </button>
@@ -989,22 +851,22 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                           <div className="flex gap-3 w-full">
                             <button
                               onClick={() => setDraftState('READY')}
-                              className="flex-1 bg-white text-zinc-700 font-bold py-2 border border-zinc-300 hover:bg-zinc-50 text-xs tracking-widest uppercase"
+                              className="flex-1 bg-white text-zinc-700 font-semibold py-2 border border-zinc-300 hover:bg-zinc-50 text-xs tracking-widest uppercase"
                             >
                               Edit Draft
                             </button>
                             <button
-                              onClick={handlePostComment}
-                              className="flex-1 bg-red-600 text-white font-bold py-2 border border-red-700 shadow-[2px_2px_0px_#7f1d1d] hover:-translate-y-px hover:shadow-[3px_3px_0px_#7f1d1d] active:translate-x-px active:translate-y-px active:shadow-none transition-all text-xs tracking-widest uppercase"
+                              onClick={onClose}
+                              className="flex-1 bg-red-600 text-white font-semibold py-2 border border-red-700 active:shadow-none transition-all text-xs tracking-widest uppercase"
                             >
-                              Try Again
+                              Return to pipeline
                             </button>
                           </div>
                         </div>
                       ) : draftState === 'POSTED' ? (
                         <div className="bg-emerald-50 border border-emerald-200 p-8 text-center flex flex-col items-center">
                           <CheckCircle size={32} className="text-emerald-500 mb-4" />
-                          <h4 className="font-bold text-emerald-900 text-lg mb-2">
+                          <h4 className="font-semibold text-emerald-900 text-lg mb-2">
                             Comment Posted
                           </h4>
                           <p className="font-mono text-xs text-emerald-700 mb-6">
@@ -1022,7 +884,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
                               href={issue?.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex-1 flex justify-center items-center bg-zinc-900 text-white font-bold py-3 px-4 shadow-[2px_2px_0px_#10b981] border-2 border-zinc-900 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#10b981] active:translate-x-1 active:translate-y-1 active:shadow-none transition-all text-xs tracking-widest uppercase"
+                              className="flex-1 flex justify-center items-center bg-zinc-900 text-white font-semibold py-3 px-4 rounded-lg border border-zinc-900 active:shadow-none transition-all text-xs tracking-widest uppercase"
                             >
                               View on GitHub <ExternalLink size={14} className="ml-2" />
                             </a>

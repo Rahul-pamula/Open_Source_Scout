@@ -1,55 +1,5 @@
-import { supabase } from './supabase';
-import type { UserProfile, ExperienceLevel } from '../types/user';
+import type { UserProfile } from '../types/user';
 import { normalizeExperienceLevel } from '../types/user';
-
-export async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
-  const { data, error } = await supabase
-    .from('users')
-    .select(
-      'bio, skills, github_handle, automation_count_today, last_automation_date, custom_comment_enabled, custom_comment_text, experience_level',
-    )
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (error) {
-    console.error('profileService.fetchUserProfile error:', error);
-    throw error;
-  }
-
-  if (!data) return null;
-
-  return {
-    ...data,
-    experience_level: normalizeExperienceLevel(data.experience_level),
-  };
-}
-
-export async function updateUserExperienceLevel(
-  userId: string,
-  level: ExperienceLevel,
-): Promise<void> {
-  const { error } = await supabase
-    .from('users')
-    .update({ experience_level: level, updated_at: new Date().toISOString() })
-    .eq('id', userId);
-
-  if (error) {
-    console.error('profileService.updateUserExperienceLevel error:', error);
-    throw error;
-  }
-}
-
-export async function updateUserSkills(userId: string, skills: string[]): Promise<void> {
-  const { error } = await supabase
-    .from('users')
-    .update({ skills, updated_at: new Date().toISOString() })
-    .eq('id', userId);
-
-  if (error) {
-    console.error('profileService.updateUserSkills error:', error);
-    throw error;
-  }
-}
 
 export function buildProfileUpdatePayload(updates: Partial<UserProfile>): Record<string, unknown> {
   const payload: Record<string, unknown> = {
@@ -70,17 +20,4 @@ export function buildProfileUpdatePayload(updates: Partial<UserProfile>): Record
   }
 
   return payload;
-}
-
-export async function updateUserProfile(
-  userId: string,
-  updates: Partial<UserProfile>,
-): Promise<void> {
-  const payload = buildProfileUpdatePayload(updates);
-  const { error } = await supabase.from('users').update(payload).eq('id', userId);
-
-  if (error) {
-    console.error('profileService.updateUserProfile error:', error);
-    throw error;
-  }
 }

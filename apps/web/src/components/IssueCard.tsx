@@ -22,7 +22,14 @@ export function IssueCard({
 
   // Determine score color
   let scoreColor = 'text-zinc-400';
-  let scoreLabel = 'UNEVALUATED';
+  let scoreLabel =
+    issue.relevanceScore !== undefined
+      ? issue.relevanceScore >= 80
+        ? 'HIGH MATCH'
+        : issue.relevanceScore >= 50
+          ? 'POTENTIAL MATCH'
+          : 'EXPLORE'
+      : 'NOT SCORED';
 
   if (evaluation) {
     if (evaluation.matchScore >= 80) {
@@ -83,7 +90,7 @@ export function IssueCard({
       {/* Header: Match Score & Intent */}
       <div className="flex justify-between items-start mb-3 pb-3 border-b border-zinc-100">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className={`font-mono text-[10px] font-bold tracking-widest ${scoreColor}`}>
               {scoreLabel}
             </span>
@@ -184,7 +191,7 @@ export function IssueCard({
             href={issue.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-zinc-500 font-mono text-xs hover:text-emerald-600 transition-colors inline-flex items-center"
+            className="text-zinc-500 font-mono text-xs hover:text-emerald-600 transition-colors inline-flex min-w-0 break-all items-center"
           >
             {issue.repoName}
             <ExternalLink size={11} className="ml-1" />
@@ -228,14 +235,14 @@ export function IssueCard({
       {evaluation && (
         <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-200/70 mb-4 relative group">
           <div className="text-[10px] font-bold text-emerald-600 tracking-wider mb-1">
-            SCOUT ANALYSIS
+            GITPICK ANALYSIS
           </div>
           <p className="text-zinc-700 text-xs leading-relaxed">{evaluation.explanation}</p>
         </div>
       )}
 
       {/* Footer Actions */}
-      <div className="mt-auto flex items-center justify-between pt-3 border-t border-zinc-100">
+      <div className="mt-auto flex flex-wrap gap-2 items-center justify-between pt-3 border-t border-zinc-100">
         <div className="flex gap-2">
           <a
             href={issue.url}
@@ -295,7 +302,7 @@ export function IssueCardSkeleton() {
 
       <div className="bg-zinc-50 p-3 border border-zinc-100 mb-4 h-16"></div>
 
-      <div className="mt-auto flex items-center justify-between pt-3">
+      <div className="mt-auto flex flex-wrap gap-2 items-center justify-between pt-3">
         <div className="flex gap-2">
           <div className="h-8 bg-zinc-200 w-24"></div>
           <div className="h-8 bg-zinc-200 w-28"></div>

@@ -131,7 +131,8 @@ export function EditableInterviewNotesBlock({
           }}
           disabled={busy}
           placeholder="Paste Google Doc URL (https://docs.google.com/...)"
-          className="flex-1 bg-white border border-zinc-300 px-2 py-1 text-xs text-zinc-900 rounded focus:outline-none focus:border-emerald-500 font-mono"
+          aria-label="Contribution notes URL"
+          className="min-w-0 flex-1 bg-white border border-zinc-300 px-2 py-1 text-xs text-zinc-900 rounded focus:outline-none focus:border-emerald-500 font-mono"
         />
         <button
           onClick={handleSave}

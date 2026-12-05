@@ -1,0 +1,27 @@
+# Troubleshooting
+
+## Sign-in returns to the wrong page
+
+Use the sign-in link on the environment you intend to use. Development lives under `/gitpick/dev/`; production lives under `/gitpick/`. Each has a separate Supabase project. After cancelling GitHub consent, use **Back to sign in**.
+
+If the profile cannot load, choose **Try again**. Do not recreate your profile to work around a temporary network error.
+
+## GitHub asks me to reconnect
+
+Your Supabase session and your GitHub access token have different lifetimes. Sign out and sign in again with the same GitHub account to refresh access. GitPick verifies that the token belongs to your sign-in identity before posting or verifying contributions.
+
+## A comment request failed or timed out
+
+Open Saved, expand the issue, and choose **Check GitHub**. Do not repeatedly send the same request. The original comment may have succeeded even if your browser never received the response. An unresolved server reservation stays locked to prevent duplicates.
+
+## Discovery is slow or empty
+
+Wait for the current request to finish. GitHub rate limits and cold backend starts affect response time. Try a broader repository preference or fewer language constraints. Empty results do not mean your profile was lost.
+
+## My issue does not move to Merged
+
+Link the PR you authored in the same repository, then check GitHub. Closing an issue without evidence of your merged PR is insufficient. If you mark it merged yourself, GitPick labels that progress as user-tracked.
+
+## Reporting a bug
+
+Include the environment, page, steps, expected behavior, and exact error text. Remove email addresses, tokens, private repository names, and other personal data from screenshots. Never paste an authorization header or Supabase service key into an issue.

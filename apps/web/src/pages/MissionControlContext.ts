@@ -29,12 +29,4 @@ export interface MissionControlContextType {
   syncStatus: { lastSynced: string | null; error: string | null };
   handleSync: () => Promise<void>;
   fetchPipeline: () => Promise<void>;
-
-  // Automation
-  automationCountToday: number;
-  automationBatchSize: number;
-  setAutomationBatchSize: (size: number) => void;
-  isAutomating: boolean;
-  automationError: string | null;
-  handleAutomateProcess: () => Promise<void>;
 }
