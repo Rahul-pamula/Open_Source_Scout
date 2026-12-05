@@ -16,8 +16,12 @@ import {
   CheckCircle2,
   XCircle,
   ArchiveX,
+  Plus,
+  Zap,
 } from 'lucide-react';
-import { useSearchParams, Outlet, Link, useLocation } from 'react-router-dom';
+import { useSearchParams, Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { AddIssueDialog } from '../components/AddIssueDialog';
+import { AutoClaimDialog } from '../components/AutoClaimDialog';
 import { DossierPanel } from '../components/DossierPanel';
 import { useIssueDiscovery } from '../hooks/useIssueDiscovery';
 
@@ -25,6 +29,8 @@ type Toast = { id: number; type: 'success' | 'error'; message: string };
 
 export function MissionControl() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const [action, setAction] = useState<'add' | 'auto' | null>(null);
   const { session, user, userProfile: authProfile } = useAuth();
 
   const userProfile = authProfile;
@@ -466,7 +472,7 @@ export function MissionControl() {
       {/* Sticky Header + Tabs */}
       <div className="sticky top-14 md:top-0 z-20 bg-zinc-50/95 backdrop-blur-sm pb-3 pt-1">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-between sm:items-center mb-4 gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900">
               Mission Control
@@ -476,6 +482,20 @@ export function MissionControl() {
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setAction('add')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              <Plus size={14} /> Add issue
+            </button>
+            <button
+              onClick={() => setAction('auto')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            >
+              <Zap size={14} /> Auto-claim
+            </button>
+          </div>
           {/* Agent Status & Sync */}
           <div className="flex items-center justify-between sm:justify-end gap-2.5">
             <div className="inline-flex items-center gap-2 bg-white border border-zinc-200 rounded-full px-3 py-1.5 shadow-xs">
@@ -580,6 +600,32 @@ export function MissionControl() {
       {/* Main Content Area */}
       <Outlet context={ctx} />
 
+      {action === 'add' && (
+        <AddIssueDialog
+          onClose={() => setAction(null)}
+          onSaved={async () => {
+            await fetchPipeline();
+            navigate('/app/saved');
+          }}
+        />
+      )}
+      {action === 'auto' && (
+        <AutoClaimDialog
+          issues={scoutedIssues}
+          tracked={trackedIssues}
+          defaultDraft={
+            userProfile?.custom_comment_enabled
+              ? userProfile.custom_comment_text || undefined
+              : undefined
+          }
+          onClose={() => setAction(null)}
+          onUpdated={fetchPipeline}
+          onDiscover={() => {
+            setAction(null);
+            navigate('/app/discovery');
+          }}
+        />
+      )}
       {/* Dossier Side Panel Overlay */}
       {dossierProps && (
         <DossierPanel

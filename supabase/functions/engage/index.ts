@@ -1,4 +1,5 @@
 import { submitEngagement } from "../_shared/submitEngagement.ts";
+import { assertRequestEligibility } from "../_shared/requestEligibility.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { requireAuth } from "../_shared/auth.ts";
 import { createUserGitHubWriteClient } from "../_shared/github.ts";
@@ -46,9 +47,7 @@ Deno.serve(async (req) => {
     const github = createUserGitHubWriteClient(req);
     await verifyGitHubIdentity(github, user);
     const issue = await github.issueFacts(owner, repo, number);
-    if (issue.state !== "open" || issue.pull_request) {
-      return respond({ error: "Choose an open GitHub issue." }, 400);
-    }
+    assertRequestEligibility(issue, intent, body.require_uncontested === true);
     const auth = req.headers.get("Authorization")!;
     const db = serviceClient();
     const result = await submitEngagement({

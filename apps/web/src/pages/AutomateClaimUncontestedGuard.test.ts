@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { autoClaimCandidates } from '../utils/autoClaim';
 import type { ScoutedIssue } from '../types';
 
 describe('Automated and Manual Claim Uncontested Guards', () => {
@@ -78,14 +79,12 @@ describe('Automated and Manual Claim Uncontested Guards', () => {
     ];
 
     // Filter candidate pool to ONLY uncontested / unclaimed issues
-    const unclaimedCandidates = scoutedIssues.filter(
-      (issue) => !issue.isAssigned && !issue.contestation?.isContested,
-    );
+    const unclaimedCandidates = autoClaimCandidates(scoutedIssues, []);
 
-    assert.strictEqual(unclaimedCandidates.length, 2);
+    assert.strictEqual(unclaimedCandidates.length, 1);
     assert.deepStrictEqual(
       unclaimedCandidates.map((i) => i.id),
-      ['3', '4'],
+      ['3'],
     );
     assert.ok(unclaimedCandidates.every((i) => !i.isAssigned));
     assert.ok(unclaimedCandidates.every((i) => !i.contestation?.isContested));
@@ -125,9 +124,7 @@ describe('Automated and Manual Claim Uncontested Guards', () => {
       },
     ];
 
-    const unclaimedCandidates = contestedOnlyIssues.filter(
-      (issue) => !issue.isAssigned && !issue.contestation?.isContested,
-    );
+    const unclaimedCandidates = autoClaimCandidates(contestedOnlyIssues, []);
 
     assert.strictEqual(unclaimedCandidates.length, 0);
   });
