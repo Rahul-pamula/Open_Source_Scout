@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-Deht5q_c.js";import{T as t}from"./index-Bx9t_cfk.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`saved`})}export{r as SavedPage};
