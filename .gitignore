@@ -12,3 +12,10 @@ node_modules/
 .scout/
 reference_repo/
 brag-output
+
+# Local working notes and generated reports do not belong in source control.
+/pr_body.md
+/production-readiness-audit.md
+/release_notes.md
+/public-testing-reports/
+/scratch/
