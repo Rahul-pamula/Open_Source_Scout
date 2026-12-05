@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, LogOut, LogIn, UserCircle } from 'lucide-react';
+import { LayoutDashboard, LogOut, LogIn, UserCircle, BookOpen } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 export function Layout() {
@@ -40,7 +40,7 @@ export function Layout() {
         <div className="flex flex-col space-y-1 flex-1">
           <Link
             to="/app/discovery"
-            className={`flex items-center space-x-2 p-2 rounded-md font-medium transition-colors ${location.pathname === '/app' || location.pathname === '/app/' || location.pathname.includes('/discovery') || location.pathname.includes('/automation') || location.pathname.includes('/assigned') || location.pathname.includes('/review') || location.pathname.includes('/merged') || location.pathname.includes('/dropped') ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-600 hover:bg-zinc-100'}`}
+            className={`flex items-center space-x-2 p-2 rounded-md font-medium transition-colors ${location.pathname === '/app' || location.pathname === '/app/' || location.pathname.includes('/discovery') || location.pathname.includes('/automation') || location.pathname.includes('/saved') || location.pathname.includes('/assigned') || location.pathname.includes('/review') || location.pathname.includes('/merged') || location.pathname.includes('/dropped') ? 'bg-emerald-50 text-emerald-700' : 'text-zinc-600 hover:bg-zinc-100'}`}
           >
             <LayoutDashboard size={20} />
             <span>Mission Control</span>
@@ -51,6 +51,13 @@ export function Layout() {
           >
             <UserCircle size={20} />
             <span>Profile & Settings</span>
+          </Link>
+          <Link
+            to="/docs"
+            className="flex items-center gap-2 rounded-md p-2 text-zinc-600 hover:bg-zinc-100"
+          >
+            <BookOpen size={20} />
+            User guide
           </Link>
         </div>
 
@@ -102,7 +109,7 @@ export function Layout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 md:p-8 pb-24 md:pb-8">
+      <main className="min-w-0 flex-1 p-4 md:p-8 pb-24 md:pb-8">
         {signOutError && (
           <p role="alert" className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
             {signOutError}
@@ -115,7 +122,7 @@ export function Layout() {
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-zinc-200 flex">
         <Link
           to="/app/discovery"
-          className={`flex-1 flex flex-col items-center justify-center py-3 gap-0.5 text-[10px] font-bold transition-colors ${location.pathname === '/app' || location.pathname === '/app/' || location.pathname.includes('/discovery') || location.pathname.includes('/automation') || location.pathname.includes('/assigned') || location.pathname.includes('/review') || location.pathname.includes('/merged') || location.pathname.includes('/dropped') ? 'text-emerald-600' : 'text-zinc-400'}`}
+          className={`flex-1 flex flex-col items-center justify-center py-3 gap-0.5 text-[10px] font-bold transition-colors ${location.pathname === '/app' || location.pathname === '/app/' || location.pathname.includes('/discovery') || location.pathname.includes('/automation') || location.pathname.includes('/saved') || location.pathname.includes('/assigned') || location.pathname.includes('/review') || location.pathname.includes('/merged') || location.pathname.includes('/dropped') ? 'text-emerald-600' : 'text-zinc-400'}`}
         >
           <LayoutDashboard size={22} />
           <span>Dashboard</span>
@@ -126,6 +133,13 @@ export function Layout() {
         >
           <UserCircle size={22} />
           <span>Settings</span>
+        </Link>
+        <Link
+          to="/docs"
+          className="flex flex-1 flex-col items-center justify-center gap-0.5 py-3 text-[10px] font-bold text-zinc-500"
+        >
+          <BookOpen size={22} />
+          <span>Guide</span>
         </Link>
         {!user && (
           <Link

@@ -398,7 +398,7 @@ export function Identity() {
             <div>
               <h2 className="text-base font-bold text-zinc-900">Engagement Strategy</h2>
               <p className="text-xs text-zinc-500">
-                Control which repositories Scout searches and how it introduces you on issues.
+                Choose where GitPick searches and prepare your default request.
               </p>
             </div>
           </div>
@@ -412,7 +412,7 @@ export function Identity() {
                   {
                     id: 'balanced' as const,
                     label: 'Active Repos (100+ ★)',
-                    desc: 'Maintained everyday repos where maintainers review PRs quickly.',
+                    desc: 'Active repositories with at least 100 stars.',
                     stars: 100,
                   },
                   {
@@ -493,7 +493,7 @@ export function Identity() {
               <div>
                 <label className="text-xs font-semibold text-zinc-700">Issue Claim Comment</label>
                 <p className="text-xs text-zinc-500 mt-0.5">
-                  Message Scout posts on GitHub when you claim an issue.
+                  Your starting draft. You can review and edit it before posting on GitHub.
                 </p>
               </div>
 

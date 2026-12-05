@@ -1,42 +1,38 @@
-# GitPick product quality
+# Product quality and release evidence
 
-The product goal is a trustworthy path from finding a relevant issue to finishing a contribution. The older roadmap is an idea backlog, not a requirement to consolidate services or remove tables before those choices have been justified.
+GitPick should make it clear what is saved, what was posted, what a maintainer assigned, and what was actually merged. Product claims must follow the available evidence.
 
-## Release criteria
+## Acceptance criteria
 
-- Sign-in stays in its environment. A failed profile request offers retry and never resets onboarding.
-- GitHub comments use the caller's token. Engagement limits and duplicate protection are enforced atomically by the server.
-- Private operational data is inaccessible to browser roles. Contribution history and state mutations respect ownership.
-- Assignment, review, merge, drop, and restore survive reload. Unconfirmed requests remain visible.
-- Normal pipeline loading makes one frontend request. Discovery requests have a deadline, use the caller's GitHub token, and preserve repository constraints during fallback.
-- Unit tests, actual React tests, test typechecking, browser smoke tests, backend typechecking, and database isolation checks provide independent evidence.
-- Changes reach Dev before merge. Production requires a separate release from main.
+- Sign-in stays within the selected Dev/Prod environment; profile failures offer recovery.
+- Discovery retains complete comparison cards. Contribution stages share compact expandable rows.
+- Counts and lists use the same stage classifier. Saved requests are separate from claims.
+- Every comment is reviewed before submission in the browser. Server reservations precede the external write.
+- Timeouts never trigger automatic reposting. Recovery checks the authenticated author and known request evidence.
+- Review transitions are atomic. Dropped items can be restored without posting. Manual progress is labeled honestly.
+- Database consolidation preserves issues and history. Retired records remain in a private archive.
+- Errors, keyboard expansion, mobile layouts, documentation navigation, and recovery are tested.
 
-## Reliability implementation, December 2026
+## Contribution workspace verification
 
-This branch implements callback routing through the real Pages directory entry point, profile retry states, request deduplication, account/environment-scoped discovery caching, strict repository diversity, pipeline request reduction, an application error screen, and visible unconfirmed requests. It repairs dossier startup and GitHub target validation, requires user tokens for the worker, adds server-owned atomic engagement reservations, restricts telemetry reads, and persists pipeline assignment metadata.
+Before Dev deployment, the candidate migration was executed inside rollback transactions against both live projects. Production reconciliation preserved all 54 unique issues and retained 47 original legacy rows. Database tests cover owner access, cross-user denial, service-only confirmation, duplicate/rate limits, AI quotas, and atomic review/drop/restore.
 
-Database verification scripts in `supabase/tests/database/01_private_telemetry.sql`, `02_engagement_reservations.sql`, and `03_pipeline_persistence.sql` use transactions and roll back all fixtures. They test real role permissions, ownership, duplicate/rate limits, and persisted state transitions. Run them against Dev after applying migrations, or in a transaction containing the candidate migrations before deployment.
+The frontend checks include 160 unit tests (after retiring tests for unused workspace/vault helpers), 15 React/service tests, typechecking, and a production build. Six browser tests exercise auth recovery, compact pipeline navigation and stage movement, mobile width, keyboard expansion, and documentation navigation, hosted setup guidance, and explicit custom-draft submission. Browser backend responses are intercepted; they do not replace live API checks or real GitHub consent.
 
-Browser tests use the built frontend and real Supabase client with intercepted auth/database responses. They cover callback exchange, profile failure/retry, request counts, and a mobile cancellation flow. They do not substitute for testing GitHub consent with a real account.
+The documentation route’s compressed JavaScript decreased from approximately 126 KB to 53 KB after removing unused syntax-highlighting and raw-HTML dependencies. This is a bundle-size measurement, not an authenticated latency claim.
 
-## Verification record
+Backend checks include typechecking all Edge Functions and tests for URL validation, author/reservation evidence, PR-state classification, and comment submission ordering and uncertain outcomes. Release workflows also run rollback-only SQL checks after migrations.
 
-The initial Dev rollout (`dev-be-v0.1.13`, `dev-fe-v0.1.25`) passed live authenticated smoke checks using a temporary Supabase account, which was deleted after testing. Pipeline reads succeeded; malformed GitHub targets, private telemetry reads, and browser calls to the server-only reservation RPC were rejected.
+## Limits to keep visible
 
-Dependency updates remove the reported high/critical advisories, including the optional MCP's migration to Zod 4. The MCP typecheck, build, and 389 tests pass. The final audit still reports development-tool advisories in Tailwind typography's selector parser (moderate) and esbuild's Windows development server (low); these require targeted build-tool follow-up, not an untested forced downgrade.
+- Real GitHub consent and posting are not exercised by automated browser fixtures. No comments are posted to other projects for testing.
+- Recovery checks at most 500 comments. Some legacy requests have no marker or recorded comment ID and cannot be verified automatically.
+- PR verification currently needs an explicit PR link. The header sync checks a bounded five-issue batch.
+- GitHub and AI latency depends on upstream limits and cold starts. Representative authenticated latency objectives still need measurement.
+- Lint passes with existing warnings. Dependency audit retains two moderate development-tool advisories and one low advisory; no high or critical advisories were reported.
+- Optional MCP security and packaging work remains separate from the browser release. Worktrees are not a complete OS sandbox.
+- Archived user data is preserved; retention and permanent deletion require a separate policy.
 
-## Next work, ordered by user impact
+## Live Dev checks
 
-1. Measure real authenticated search, dossier, and claim latency in Dev before setting p50/p95 targets. Record upstream rate-limit behavior as well as total duration.
-2. Make comment submission and pipeline tracking one recoverable server workflow. A network timeout after posting must never trigger an automatic duplicate comment; expose a reconciliation action for uncertain outcomes.
-3. Validate all request payloads and externally rendered URLs centrally; add server AI quotas and deployment-compatible JWT checks. A permissive CORS policy alone does not bypass authentication, and BYOB origins must remain supported.
-4. Finish maintainer-only assignment detection and PR reconciliation. Keep user-marked progress distinguishable from GitHub-verified status.
-5. Unify pipeline storage through a data-preserving migration only after verifying real production records and consumers. Retire obsolete workspace functionality rather than rebuilding a vault the product no longer needs.
-6. Extend keyboard, screen-reader, mobile, empty-state, and visual checks across discovery, profile editing, dossier, and the full contribution lifecycle.
-7. Harden the optional local MCP independently: filesystem boundaries, subprocess execution, locking, packaging, and disk budgets.
-8. Finish package/docs branding and evaluate the custom domain when the core flow is verified. Do not publish renamed packages before confirming compatibility and ownership.
-
-## Operational findings
-
-At audit time, Dev Auth used the GitPick URL; Prod Auth still used the old repository path. Both databases had public telemetry-read policies. Historic secret removal from Git HEAD did not prove that all historical copies were purged or credentials rotated. Track those verifications separately from application feature completion.
+The Dev release passed real-session API checks with a temporary account, including saves with the same issue number in different repositories, review/merge/drop/restore, private quota/telemetry denial, and server-only reservation permissions. The account and fixtures were deleted afterward. Three warm pipeline requests took 513–924 ms; the initial request took about 3 seconds. These are a small sample, not a latency service-level objective.

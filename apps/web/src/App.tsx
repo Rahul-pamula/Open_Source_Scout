@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { hasSupabaseConfig } from './services/supabase';
 import { SessionError, SessionLoading } from './components/SessionStatus';
 
-const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
 const MissionControl = lazy(() =>
   import('./pages/MissionControl').then((m) => ({ default: m.MissionControl })),
 );
@@ -17,6 +16,7 @@ const DiscoveryPage = lazy(() =>
 const AutomationPage = lazy(() =>
   import('./pages/AutomationPage').then((m) => ({ default: m.AutomationPage })),
 );
+const SavedPage = lazy(() => import('./pages/SavedPage').then((m) => ({ default: m.SavedPage })));
 const AssignedPage = lazy(() =>
   import('./pages/AssignedPage').then((m) => ({ default: m.AssignedPage })),
 );
@@ -34,9 +34,6 @@ const Onboarding = lazy(() =>
   import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })),
 );
 const Docs = lazy(() => import('./pages/Docs').then((m) => ({ default: m.Docs })));
-const OAuthCallback = lazy(() =>
-  import('./pages/OAuthCallback').then((m) => ({ default: m.OAuthCallback })),
-);
 const McpSetupPage = lazy(() => import('./pages/McpSetup'));
 
 function ProtectedRoute({
@@ -101,16 +98,15 @@ function App() {
         >
           <Routes>
             <Route path="/" element={<LandingOrCallback />} />
-            <Route path="/setup" element={<Setup />} />
+            <Route
+              path="/setup"
+              element={<Navigate to="/docs/04_advanced/01_your_own_backend" replace />}
+            />
             <Route path="/mcp-setup" element={<McpSetupPage />} />
             <Route path="/signin" element={<Connect />} />
             <Route path="/connect" element={<Navigate to="/signin" replace />} />
-            <Route path="/oauth/callback/:provider" element={<OAuthCallback />} />
 
-            <Route path="/docs" element={<Docs />}>
-              <Route index element={<Navigate to="01_welcome_to_scout" replace />} />
-              <Route path="*" element={<Docs />} />
-            </Route>
+            <Route path="/docs/*" element={<Docs />} />
 
             <Route
               path="/signin/onboard"
@@ -133,6 +129,7 @@ function App() {
               <Route element={<MissionControl />}>
                 <Route index element={<Navigate to="discovery" replace />} />
                 <Route path="discovery" element={<DiscoveryPage />} />
+                <Route path="saved" element={<SavedPage />} />
                 <Route path="automation" element={<AutomationPage />} />
                 <Route path="assigned" element={<AssignedPage />} />
                 <Route path="review" element={<ReviewPage />} />

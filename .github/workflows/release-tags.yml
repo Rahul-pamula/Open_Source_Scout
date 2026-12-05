@@ -94,6 +94,9 @@ jobs:
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
           supabase db push --linked --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
+          for test in supabase/tests/database/*.sql; do
+            supabase db query --linked --file "$test" --output json
+          done
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then
@@ -178,6 +181,9 @@ jobs:
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
           supabase db push --linked --yes -p "${{ secrets.SUPABASE_DB_PASSWORD }}"
+          for test in supabase/tests/database/*.sql; do
+            supabase db query --linked --file "$test" --output json
+          done
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             if [ "$name" != "_shared" ]; then

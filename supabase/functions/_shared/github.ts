@@ -21,6 +21,7 @@ export class GitHubAdapter {
     const h: Record<string, string> = {
       'Accept': 'application/vnd.github.v3+json',
       'User-Agent': 'GitPick',
+      'Content-Type': 'application/json',
     };
     const t = this.token;
     if (t) {
@@ -379,37 +380,27 @@ export class GitHubAdapter {
     };
   }
 
-  /**
-   * Fetch a complete snapshot of an issue for Phase 6 Monitoring & Reconciliation.
-   */
-  async fetchSnapshot(owner: string, repo: string, issueNumber: number, trackedIssueId: string): Promise<GitHubSnapshot> {
-    const url = new URL(githubIssuePath(owner, repo, issueNumber));
-    const response = await fetch(url.toString(), {
-      method: 'GET',
-      headers: this.headers,
-      signal: AbortSignal.timeout(15000),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.text();
-      throw new Error(`GitHub API Error: ${response.status} ${response.statusText} - ${errorBody}`);
-    }
-
-    const raw = await response.json();
-    
-    // Fetch comments (just the latest page for now)
-    const comments = await this.fetchIssueComments(owner, repo, issueNumber, 1);
-
-    return {
-      trackedIssueId,
-      githubIssueUrl: raw.html_url,
-      state: raw.state as 'open' | 'closed',
-      stateReason: raw.state_reason || null,
-      assignees: (raw.assignees || []).map((a: any) => a.login),
-      comments: comments,
-      relatedPullRequests: []
-    };
+  async fetchJson(path: string): Promise<any> {
+    const response = await fetch(`https://api.github.com${path}`, { headers: this.headers, signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error(`GitHub API Error: ${response.status}. Please reconnect GitHub or try again later.`);
+    return response.json();
   }
+  async viewer(): Promise<{id:number;login:string}> { return this.fetchJson('/user'); }
+  async pullRequest(owner: string,repo: string,number: number) {
+    githubIssuePath(owner,repo,number);
+    return this.fetchJson(`/repos/${owner}/${repo}/pulls/${number}`);
+  }
+  async issueFacts(owner: string,repo: string,number: number) {
+    githubIssuePath(owner,repo,number);
+    return this.fetchJson(`/repos/${owner}/${repo}/issues/${number}`);
+  }
+  async fetchSnapshot(owner: string, repo: string, issueNumber: number, trackedIssueId: string): Promise<GitHubSnapshot> {
+    const raw=await this.issueFacts(owner,repo,issueNumber);
+    const comments=await this.fetchIssueComments(owner,repo,issueNumber);
+    return {trackedIssueId,githubIssueUrl:raw.html_url,state:raw.state,stateReason:raw.state_reason||null,
+      assignees:(raw.assignees||[]).map((a:any)=>a.login),comments,relatedPullRequests:[]};
+  }
+
 }
 
 export const githubAdapter = new GitHubAdapter();

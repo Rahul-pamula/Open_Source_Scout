@@ -105,8 +105,9 @@ node --test test/setup.test.js
 ### Database & RLS Tests
 
 ```bash
-supabase start
-supabase test db
+for test in supabase/tests/database/*.sql; do
+  supabase db query --linked --file "$test"
+done
 ```
 
 ### Security Audit

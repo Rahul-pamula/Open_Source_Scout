@@ -1,56 +1,34 @@
-# Database Schema
+# Database reference
 
-Open Source Scout uses Supabase (PostgreSQL) as the canonical source of truth for your decentralised backend.
+The browser contribution pipeline uses `public.tasks`. The December 2026 consolidation copies legacy records into tasks, remaps history foreign keys, and moves original records into a private archive. Migrations are forward-only; do not edit already-applied migrations.
 
-## Core Tables
+## Active relations
 
-### 1. `users`
+| Relation                             | Purpose                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `users`                              | User profile and discovery preferences; owned by the authenticated user          |
+| `tasks`                              | Canonical contribution record, status, checklist, PR URL, notes, comment outcome |
+| `engagement_log`                     | Server-owned comment reservations, duplicate prevention, and rate-limit evidence |
+| `reconciliation_events`              | Contribution history scoped through the owning task                              |
+| `contribution_milestones`            | Milestones scoped through the owning task                                        |
+| `autonomy_policy`, `execution_locks` | Compatibility support for the optional backend worker                            |
+| `audit_events`, `sync_health`        | Private operational records; browser access revoked                              |
+| `ai_usage`                           | Server-owned per-user AI quota windows                                           |
 
-Stores user identity, automation state, and contribution metrics.
+`public.tracked_issues` is now a security-invoker compatibility view over tasks, not a second pipeline table. Current code uses tasks directly. The view supports reads from older open browser sessions during deployment.
 
-- `id` (UUID): Primary key, matches Supabase Auth `auth.users.id`.
-- `automation_count_today` (INT): Tracks how many issues have been automatically claimed today (max 25).
-- `last_automation_date` (DATE): Used to automatically reset the daily count at midnight.
+## Identity and ownership
 
-_Note: You should never need to manually insert into this table. It is maintained by triggers and edge functions._
+Tasks are unique by `(user_id, platform, external_url)`. An issue number alone is not unique across repositories. Row-level policies enforce ownership. Privileged recovery updates always include the authenticated user ID.
 
-### 2. `tracked_issues`
+Contribution stage changes go through `set_pipeline_state`, which changes the state and assignment/review metadata together. `confirm_engagement` is service-only and records the GitHub comment plus task activation in one transaction.
 
-The core state machine for the Mission Control pipeline. Tracks issues from discovery through to completion.
+## Archived relations
 
-- `id` (UUID): Primary key.
-- `user_id` (UUID): Foreign key to `users.id`.
-- `github_issue_url` (TEXT): The full GitHub URL of the issue.
-- `state` (TEXT): The current pipeline state (`DISCOVERED`, `EVALUATED`, `DRAFTED`, `ENGAGED`, `ASSIGNED`, `COMPLETED`, `REJECTED`).
-- `match_score` (INT): The Groq AI evaluation score (0-100).
-- `claimed_via` (TEXT): How the issue was claimed (`AUTO` via edge functions, or `MANUAL` via user action).
-- `contribution_checklist` (JSONB): Stores execution progress once the issue is `ASSIGNED`. Includes `{ workDone, prSent, merged, issueClosed }`.
+`gitpick_archive` retains the original `tracked_issues`, `workspaces`, `workspace_links`, and `workspace_credentials`, plus unused cloud `task_sessions` and `integrations`. It is not exposed through the public API, and browser roles have no schema or table access. Existing data is preserved for recovery. The optional local MCP keeps its execution state locally.
 
-### 3. `engagement_log`
+Before deleting an archive, establish a retention policy and export any user data that must survive. A smaller table count is not a reason to delete contribution history.
 
-Tracks autonomous and manual interactions with GitHub to enforce safety and rate limits.
+## Verification
 
-- `id` (UUID): Primary key.
-- `user_id` (UUID): Foreign key to `users.id`.
-- `repo_name` (TEXT): Format `owner/repo`.
-- `action_type` (TEXT): The type of engagement (e.g. `COMMENT`, `REQUEST_ASSIGNMENT`).
-- `created_at` (TIMESTAMPTZ): When the engagement occurred.
-
-_Note: Used by the rate limiter to enforce daily limits and repository cooldowns._
-
-### 4. `execution_locks`
-
-A distributed locking mechanism to prevent race conditions during autonomous edge function execution or parallel manual claims.
-
-- `lock_key` (TEXT): Primary key (e.g., `worker_lock_1234`).
-- `locked_at` (TIMESTAMPTZ): When the lock was acquired.
-- `expires_at` (TIMESTAMPTZ): When the lock automatically expires to prevent deadlocks.
-
-## Migrations & Edge Functions
-
-Database changes are versioned in `supabase/migrations/`.
-Do not manually edit the schema through the Supabase Dashboard if you plan to update the application, as it will cause migration conflicts.
-
-## Row Level Security (RLS)
-
-Every table enforces strict Row Level Security. Users can only `SELECT`, `INSERT`, `UPDATE`, or `DELETE` rows where `user_id = auth.uid()`. Edge Functions bypass RLS where system-level operations (like global locking) are necessary, using the Service Role Key securely.
+Database checks in `supabase/tests/database` use transactions and roll back fixtures. Test owner reads, cross-user denial, service-only functions, duplicate reservations, same issue numbers in different repos, and atomic review transitions. Validate a candidate migration inside a rollback transaction before applying it to Dev.

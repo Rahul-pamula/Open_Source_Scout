@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# GitPick web application
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The hosted React application provides GitHub sign-in, issue discovery, contribution tracking, and the user guide. It is deployed to GitHub Pages; Supabase runs the API and database.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Run `npm ci` from the repository root. Copy `.env.example` to `.env.local`, then configure the Dev project URL and public anon key. Never put a service credential in a `VITE_` variable.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm --prefix apps/web run dev
+npm --prefix apps/web test
+npm --prefix apps/web run build -- --base=/gitpick/dev/
+npm --prefix apps/web run test:e2e
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Run these commands from the repository root. Browser tests expect a Dev-path build and start their own preview server.
+
+## Main modules
+
+- `contexts/AuthContext.tsx`: session/profile loading and recovery.
+- `hooks/useIssueDiscovery.ts`: discovery queries, ranking, and caching.
+- `pages/MissionControl.tsx`: shared pipeline state and actions.
+- `pages/ContributionPage.tsx`: compact contribution lists and expandable details.
+- `components/DossierPanel.tsx`: issue facts and reviewed comment submission.
+- `pages/Docs.tsx` and `content/user-guide`: documentation published with the app.
+
+See the [engineering index](../../docs/README.md) for API, database, security, and release details. Use [CONTRIBUTING.md](../../CONTRIBUTING.md) for the Dev → PR → production workflow.

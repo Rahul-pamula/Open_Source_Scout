@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { pipelineStage } from '../utils/pipelineStage';
+import { edgeError } from '../services/edgeError';
 import { fetchPipelineRecords } from '../services/pipelineService';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, getGitHubTokenHeaders } from '../services/supabase';
@@ -6,6 +8,7 @@ import type { Task } from '../types';
 import {
   Loader2,
   Activity,
+  Bookmark,
   Search,
   Terminal,
   Eye,
@@ -57,11 +60,6 @@ export function MissionControl() {
     pipelineVersionRef.current += 1;
   };
 
-  const [automationCountToday, setAutomationCountToday] = useState(0);
-  const [automationBatchSize, setAutomationBatchSize] = useState(1);
-  const [isAutomating, setIsAutomating] = useState(false);
-  const [automationError, setAutomationError] = useState<string | null>(null);
-
   // -- Toast Notifications --
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastIdRef = useRef(0);
@@ -70,13 +68,6 @@ export function MissionControl() {
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
   }, []);
-
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    setAutomationCountToday(
-      authProfile?.last_automation_date === today ? authProfile.automation_count_today : 0,
-    );
-  }, [authProfile]);
 
   useEffect(() => {
     if (user?.id) void fetchPipeline();
@@ -100,121 +91,9 @@ export function MissionControl() {
     onNotify: showToast,
   });
 
-  // --- Claim Issue (post default message, no AI) ---
-  const [claimingIssueUrl, setClaimingIssueUrl] = useState<string | null>(null);
-
+  // Review the thread and the exact comment before requesting assignment.
   const handleClaimIssue = async (githubUrl: string) => {
-    if (claimingIssueUrl) return;
-    try {
-      // Guard: Refuse to claim already-claimed or contested issues
-      const candidate = scoutedIssues.find((i) => i.url === githubUrl);
-      if (candidate?.isAssigned || candidate?.contestation?.isContested) {
-        showToast(
-          'error',
-          '⚠️ Cannot claim: Issue is already assigned or claimed by another contributor.',
-        );
-        return;
-      }
-
-      setClaimingIssueUrl(githubUrl);
-      const url = new URL(githubUrl);
-      const parts = url.pathname.split('/').filter(Boolean);
-      if (parts.length < 4 || parts[2] !== 'issues') {
-        throw new Error('Invalid GitHub issue URL');
-      }
-      const [owner, repo, , number] = parts;
-
-      const githubHandle = userProfile?.github_handle || 'developer';
-      const defaultMessage = `Hi! I'd love to work on this issue. I'm @${githubHandle} and I have experience with the relevant tech stack. Could I be assigned this one? I'll have a fix ready soon! 🙌`;
-
-      // 1. Secure the Lock: Save to pipeline directly as DRAFTED first
-      const { data: savedData, error: trackingError } = await supabase.functions.invoke(
-        'tracking',
-        {
-          body: {
-            action: 'save',
-            issueData: {
-              external_url: githubUrl,
-              github_issue_url: githubUrl,
-              external_id: number || githubUrl.split('/').pop() || '',
-              platform: 'github',
-              title: scoutedIssues.find((i) => i.url === githubUrl)?.title || '',
-              repo_name: `${owner}/${repo}`,
-              match_score: scoutedIssues.find((i) => i.url === githubUrl)?.evaluation?.matchScore,
-              // claimed_via is optional / handled safely
-              initial_state: 'DRAFTED', // secure lock in DRAFTED before engaging
-            },
-          },
-        },
-      );
-
-      if (trackingError) {
-        let actualErrorMessage = trackingError.message;
-        try {
-          if (trackingError.context && typeof trackingError.context.json === 'function') {
-            const errBody = await trackingError.context.json();
-            if (errBody && errBody.error) {
-              actualErrorMessage = errBody.error;
-            }
-          }
-        } catch (e) {}
-        throw new Error(`Tracking save failed: ${actualErrorMessage}`);
-      }
-
-      const trackedId = savedData?.data?.id;
-
-      // The issue is now successfully tracked in the DB.
-      // Remove it from the discovery list immediately so it doesn't get stuck if engage fails.
-      setScoutedIssues((prev) => prev.filter((i) => i.url !== githubUrl));
-      sessionStorage.setItem(
-        'scout_discovered_issues',
-        JSON.stringify(scoutedIssues.filter((i) => i.url !== githubUrl)),
-      );
-      // Fire-and-forget fetch to update the pipeline tabs in the background
-      fetchPipeline();
-
-      // 2. Execute Engagement (Post to GitHub)
-      const { error: engageError } = await supabase.functions.invoke('engage', {
-        headers: getGitHubTokenHeaders(session),
-        body: {
-          owner,
-          repo,
-          number: parseInt(number),
-          draft: defaultMessage,
-          intent: 'REQUEST_ASSIGNMENT',
-        },
-      });
-
-      if (engageError) {
-        let actualErrorMessage = engageError.message;
-        try {
-          if (engageError.context && typeof engageError.context.json === 'function') {
-            const errBody = await engageError.context.json();
-            if (errBody && errBody.error) {
-              actualErrorMessage = errBody.error;
-            }
-          }
-        } catch (e) {}
-        console.error('Parsed engage error:', actualErrorMessage);
-        throw new Error(actualErrorMessage);
-      }
-
-      // 3. Commit State: Update to ENGAGED
-      if (trackedId) {
-        const { error: stateErr } = await supabase.functions.invoke('tracking', {
-          body: { action: 'update_state', id: trackedId, state: 'ENGAGED' },
-        });
-        if (stateErr) console.warn('State update warning:', stateErr.message);
-      }
-
-      await fetchPipeline(); // Final sync after state update
-      showToast('success', '🎉 Issue claimed! Comment posted. Check the Claimed tab.');
-    } catch (err: any) {
-      console.error('Claim failed:', err);
-      showToast('error', '❌ ' + (err.message || 'Failed to claim issue'));
-    } finally {
-      setClaimingIssueUrl(null);
-    }
+    openDossier(githubUrl);
   };
 
   // --- Tracking Logic (From Operations) ---
@@ -274,16 +153,17 @@ export function MissionControl() {
     setSyncStatus({ ...syncStatus, error: null });
 
     try {
-      const { data: profile } = await supabase.from('users').select('*').eq('id', user.id).single();
-      if (!profile || !profile.github_handle) {
-        throw new Error('Please configure your GitHub handle in settings first.');
-      }
-
-      const { error } = await supabase.functions.invoke('sync', {
-        body: { profile },
+      const { data, error } = await supabase.functions.invoke('sync', {
+        headers: getGitHubTokenHeaders(session),
+        body: {},
+        signal: AbortSignal.timeout(55000),
       });
-
-      if (error) throw new Error(error.message);
+      if (error) throw new Error(await edgeError(error));
+      if (data?.errors?.length)
+        showToast(
+          'error',
+          `${data.errors.length} issues could not be checked. Open an issue to retry.`,
+        );
 
       const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setSyncStatus({ lastSynced: now, error: null });
@@ -296,167 +176,6 @@ export function MissionControl() {
     } finally {
       setIsSyncing(false);
     }
-  };
-
-  const handleAutomateProcess = async () => {
-    if (isAutomating || !user || !userProfile) return;
-
-    if (automationCountToday + automationBatchSize > 25) {
-      showToast(
-        'error',
-        `Cannot exceed 25 automated actions per day. You have ${25 - automationCountToday} left.`,
-      );
-      return;
-    }
-
-    if (scoutedIssues.length === 0) {
-      showToast('error', '⚠️ No scouted issues. Go to Discovery and click Scan Now first.');
-      return;
-    }
-
-    // Filter candidate pool to ONLY uncontested / unclaimed issues
-    const unclaimedCandidates = scoutedIssues.filter(
-      (issue) => !issue.isAssigned && !issue.contestation?.isContested,
-    );
-
-    if (unclaimedCandidates.length === 0) {
-      showToast(
-        'error',
-        '⚠️ No uncontested issues available to auto-claim. All candidates are claimed or contested.',
-      );
-      return;
-    }
-
-    setIsAutomating(true);
-    setAutomationError(null);
-
-    const targets = unclaimedCandidates.slice(0, automationBatchSize);
-    let successCount = 0;
-    const claimedUrls: string[] = [];
-
-    showToast('success', `⚡ Auto-claiming ${targets.length} issue(s)...`);
-
-    for (const issue of targets) {
-      try {
-        const url = new URL(issue.url);
-        const parts = url.pathname.split('/').filter(Boolean);
-        if (parts.length < 4 || parts[2] !== 'issues') continue;
-        const [owner, repo, , number] = parts;
-
-        const githubHandle = userProfile?.github_handle || 'developer';
-        const autoMessage = `Hi! I'd love to work on this issue. I'm @${githubHandle} and I'm interested in contributing here. Could I be assigned this one? I'll get started right away! 🚀`;
-
-        // 1. Secure the Lock: Save to tracking as DRAFTED first
-        const { data: savedData, error: trackError } = await supabase.functions.invoke('tracking', {
-          body: {
-            action: 'save',
-            issueData: {
-              external_url: issue.url,
-              github_issue_url: issue.url,
-              external_id: issue.id.toString(),
-              platform: 'github',
-              title: issue.title,
-              repo_name: issue.repoName,
-              match_score: issue.evaluation?.matchScore,
-              // claimed_via is optional / handled safely
-              initial_state: 'DRAFTED',
-            },
-          },
-        });
-
-        if (trackError) {
-          let msg = trackError.message;
-          try {
-            if (trackError.context && typeof trackError.context.json === 'function') {
-              const errBody = await trackError.context.json();
-              if (errBody?.error) msg = errBody.error;
-            }
-          } catch (_) {}
-          console.error(`Auto-claim failed (db lock) for ${issue.url}:`, msg);
-          showToast('error', `❌ Failed: ${issue.title.slice(0, 40)}... — ${msg}`);
-          continue;
-        }
-
-        const trackedId = savedData?.data?.id;
-
-        // Remove from discovery list immediately since it's now tracked
-        claimedUrls.push(issue.url);
-
-        // 2. Execute Engagement (Post Comment)
-        const { error: engageError } = await supabase.functions.invoke('engage', {
-          headers: getGitHubTokenHeaders(session),
-          body: {
-            owner,
-            repo,
-            number: parseInt(number),
-            draft: autoMessage,
-            intent: 'REQUEST_ASSIGNMENT',
-          },
-        });
-
-        if (engageError) {
-          let msg = engageError.message;
-          try {
-            if (engageError.context && typeof engageError.context.json === 'function') {
-              const errBody = await engageError.context.json();
-              if (errBody?.error) msg = errBody.error;
-            }
-          } catch (_) {}
-          console.error(`Auto-claim failed for ${issue.url}:`, msg);
-          showToast('error', `❌ Failed: ${issue.title.slice(0, 40)}... — ${msg}`);
-          continue;
-        }
-
-        // 3. Commit state to ENGAGED
-        if (trackedId) {
-          await supabase.functions.invoke('tracking', {
-            body: { action: 'update_state', id: trackedId, state: 'ENGAGED' },
-          });
-        }
-
-        // Increment DB counter directly (RPC uses SECURITY DEFINER which may fail from client)
-        // Only increment if engage actually succeeded
-        const newCount = automationCountToday + successCount + 1;
-        await supabase
-          .from('users')
-          .update({
-            automation_count_today: newCount,
-            last_automation_date: new Date().toISOString().split('T')[0],
-          })
-          .eq('id', user.id);
-
-        successCount++;
-        showToast('success', `✅ Auto-claimed: ${issue.title.slice(0, 50)}...`);
-      } catch (err: any) {
-        console.error(`Automation error for ${issue.url}:`, err);
-        showToast('error', `❌ Error: ${err.message}`);
-      }
-    }
-
-    // Remove tracked issues from discovery list
-    if (claimedUrls.length > 0) {
-      const claimedSet = new Set(claimedUrls);
-      setScoutedIssues((prev) => {
-        const updated = prev.filter((i) => !claimedSet.has(i.url));
-        sessionStorage.setItem('scout_discovered_issues', JSON.stringify(updated));
-        return updated;
-      });
-      setAutomationCountToday((prev) => prev + successCount);
-      await fetchPipeline();
-
-      if (successCount > 0) {
-        showToast(
-          'success',
-          `🎉 Done! ${successCount} issue(s) auto-claimed. Check the Claimed tab.`,
-        );
-      } else {
-        showToast('error', '⚠️ Issues were tracked, but GitHub engagement failed for all of them.');
-      }
-    } else {
-      showToast('error', '⚠️ No issues were successfully tracked or claimed.');
-    }
-
-    setIsAutomating(false);
   };
 
   const handleSaveToPipeline = async (issueId: string) => {
@@ -484,7 +203,8 @@ export function MissionControl() {
 
       // Remove from scouted list and refresh pipeline
       setScoutedIssues((prev) => prev.filter((i) => i.id !== issueId));
-      fetchPipeline();
+      await fetchPipeline();
+      showToast('success', 'Issue added to Saved.');
     } catch (err: any) {
       console.error(err);
       showToast('error', '❌ Error saving issue. It may already be tracked.');
@@ -497,11 +217,25 @@ export function MissionControl() {
     const issueToUpdate = trackedIssues.find((i) => i.id === trackedId);
     if (!issueToUpdate) return;
 
-    const previousState = issueToUpdate.state;
+    const previousTask = issueToUpdate;
     const reqId = Date.now();
 
     // 1. Optimistically update local state immediately
-    setTasks((prev) => prev.map((i) => (i.id === trackedId ? { ...i, state: newState } : i)));
+    setTasks((prev) =>
+      prev.map((i) =>
+        i.id === trackedId
+          ? {
+              ...i,
+              state: newState === 'REVIEW' ? 'ASSIGNED' : newState,
+              contribution_checklist: {
+                ...i.contribution_checklist,
+                under_review: newState === 'REVIEW',
+                state_source: 'user',
+              },
+            }
+          : i,
+      ),
+    );
     setIssuePending(trackedId, reqId);
 
     try {
@@ -510,18 +244,17 @@ export function MissionControl() {
         body: { action: 'update_state', id: trackedId, state: newState },
       });
       if (error) throw new Error(error.message);
-      // Success! Keep optimistic state.
+      // The server commits status and review metadata in one transaction.
     } catch (err: any) {
       console.error('State update failed:', err);
       // 3. Rollback on failure ONLY if this request is still the active one
       if (pendingIssuesRef.current[trackedId] === reqId) {
-        setTasks((prev) =>
-          prev.map((i) => (i.id === trackedId ? { ...i, state: previousState } : i)),
-        );
+        setTasks((prev) => prev.map((i) => (i.id === trackedId ? previousTask : i)));
         showToast('error', 'Failed to update state: ' + err.message);
         // Explicitly increment version on rollback to invalidate fetches
         pipelineVersionRef.current += 1;
       }
+      throw err;
     } finally {
       if (pendingIssuesRef.current[trackedId] === reqId) {
         setIssuePending(trackedId, null);
@@ -562,6 +295,7 @@ export function MissionControl() {
         showToast('error', 'Failed to update checklist: ' + err.message);
         pipelineVersionRef.current += 1;
       }
+      throw err;
     } finally {
       if (pendingIssuesRef.current[trackedId] === reqId) {
         setIssuePending(trackedId, null);
@@ -627,6 +361,7 @@ export function MissionControl() {
         showToast('error', 'Failed to save notes link: ' + err.message);
         pipelineVersionRef.current += 1;
       }
+      throw err;
     } finally {
       if (pendingIssuesRef.current[trackedId] === reqId) {
         setIssuePending(trackedId, null);
@@ -646,9 +381,9 @@ export function MissionControl() {
     }
   }
 
-  const closeDossier = () => {
+  const closeDossier = useCallback(() => {
     setSearchParams({}, { replace: true });
-  };
+  }, [setSearchParams]);
 
   const openDossier = (githubUrl: string) => {
     // Extract owner/repo/number from https://github.com/owner/repo/issues/number
@@ -680,7 +415,8 @@ export function MissionControl() {
   const getTimeAgo = (timestamp: number) => {
     const seconds = Math.floor((Date.now() - timestamp) / 1000);
     if (seconds < 60) return 'just now';
-    if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes ago`;
+    if (seconds < 3600)
+      return `${Math.floor(seconds / 60)} minute${Math.floor(seconds / 60) === 1 ? '' : 's'} ago`;
     return `${Math.floor(seconds / 3600)} hours ago`;
   };
 
@@ -698,7 +434,7 @@ export function MissionControl() {
     pendingIssues,
     handleSaveToPipeline,
     openDossier,
-    claimingIssueUrl,
+    claimingIssueUrl: null,
     handleClaimIssue,
     handleUpdateState,
     handleUpdateChecklist,
@@ -707,12 +443,6 @@ export function MissionControl() {
     syncStatus,
     handleSync,
     fetchPipeline,
-    automationCountToday,
-    automationBatchSize,
-    setAutomationBatchSize,
-    isAutomating,
-    automationError,
-    handleAutomateProcess,
   };
 
   return (
@@ -722,6 +452,7 @@ export function MissionControl() {
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.type === 'error' ? 'alert' : 'status'}
             className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-white text-sm font-medium pointer-events-auto animate-fade-in-up transition-all ${
               t.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'
             }`}
@@ -733,7 +464,7 @@ export function MissionControl() {
       </div>
 
       {/* Sticky Header + Tabs */}
-      <div className="sticky top-0 z-20 bg-zinc-50/95 backdrop-blur-sm pb-3 pt-1">
+      <div className="sticky top-14 md:top-0 z-20 bg-zinc-50/95 backdrop-blur-sm pb-3 pt-1">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
           <div>
@@ -741,20 +472,20 @@ export function MissionControl() {
               Mission Control
             </h1>
             <p className="text-zinc-500 text-xs sm:text-sm mt-0.5 hidden sm:block">
-              Central dashboard for discovery and autonomous engagement.
+              Find your next contribution. Follow it through to merge.
             </p>
           </div>
 
           {/* Agent Status & Sync */}
           <div className="flex items-center justify-between sm:justify-end gap-2.5">
             <div className="inline-flex items-center gap-2 bg-white border border-zinc-200 rounded-full px-3 py-1.5 shadow-xs">
-              {isDiscovering || isAutomating ? (
+              {isDiscovering ? (
                 <Loader2 size={13} className="text-emerald-600 animate-spin" />
               ) : (
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
               )}
               <span className="font-mono text-[11px] font-semibold text-zinc-700 uppercase tracking-wider">
-                {isDiscovering ? 'Scanning' : isAutomating ? 'Engaging' : 'Idle'}
+                {isDiscovering ? 'Scanning' : 'Ready'}
               </span>
               <span className="text-zinc-300 hidden sm:inline">|</span>
               <span className="font-mono text-[11px] text-zinc-500 hidden sm:inline">
@@ -790,44 +521,21 @@ export function MissionControl() {
         <div className="bg-white border border-zinc-200 rounded-xl p-1.5 shadow-sm flex gap-1 overflow-x-auto">
           {[
             { to: '/app/discovery', label: 'Discovery', icon: Search, count: scoutedIssues.length },
-            {
-              to: '/app/automation',
-              label: 'Claimed',
-              icon: Activity,
-              count: trackedIssues.filter(
-                (t) => t.state === 'DISCOVERED' || t.state === 'EVALUATED' || t.state === 'ENGAGED',
-              ).length,
-              pulse: isAutomating,
-            },
-            {
-              to: '/app/assigned',
-              label: 'Assigned',
-              icon: Terminal,
-              count: trackedIssues.filter(
-                (t) => t.state === 'ASSIGNED' && !t.contribution_checklist?.under_review,
-              ).length,
-            },
-            {
-              to: '/app/review',
-              label: 'Review',
-              icon: Eye,
-              count: trackedIssues.filter(
-                (t) => t.state === 'ASSIGNED' && Boolean(t.contribution_checklist?.under_review),
-              ).length,
-            },
-            {
-              to: '/app/merged',
-              label: 'Merged',
-              icon: PartyPopper,
-              count: trackedIssues.filter((t) => t.state === 'COMPLETED').length,
-            },
-            {
-              to: '/app/dropped',
-              label: 'Dropped',
-              icon: ArchiveX,
-              count: trackedIssues.filter((t) => t.state === 'REJECTED').length,
-              danger: true,
-            },
+            ...(
+              [
+                ['saved', 'Saved', Bookmark],
+                ['claimed', 'Claimed', Activity],
+                ['assigned', 'Assigned', Terminal],
+                ['review', 'Review', Eye],
+                ['merged', 'Merged', PartyPopper],
+                ['dropped', 'Dropped', ArchiveX],
+              ] as const
+            ).map(([stage, label, icon]) => ({
+              to: `/app/${stage === 'claimed' ? 'automation' : stage}`,
+              label,
+              icon,
+              count: trackedIssues.filter((task) => pipelineStage(task) === stage).length,
+            })),
           ].map((tab) => {
             const Icon = tab.icon;
             const active = location.pathname.includes(tab.to.replace('/app', ''));
@@ -835,15 +543,14 @@ export function MissionControl() {
               <Link
                 key={tab.to}
                 to={tab.to}
+                aria-current={active ? 'page' : undefined}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all ${
                   active
                     ? 'bg-zinc-900 text-white shadow-xs'
-                    : tab.danger
-                      ? 'text-zinc-500 hover:text-red-600 hover:bg-red-50/60'
-                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
+                    : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80'
                 }`}
               >
-                <Icon size={14} className={tab.pulse ? 'text-emerald-400 animate-pulse' : ''} />
+                <Icon size={14} />
                 <span>{tab.label}</span>
                 {tab.count > 0 && (
                   <span
@@ -860,6 +567,16 @@ export function MissionControl() {
         </div>
       </div>
 
+      {syncStatus.error && (
+        <p role="alert" className="my-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {syncStatus.error}
+        </p>
+      )}
+      {syncStatus.lastSynced && (
+        <p role="status" className="mb-2 text-xs text-zinc-500">
+          GitHub checked at {syncStatus.lastSynced}
+        </p>
+      )}
       {/* Main Content Area */}
       <Outlet context={ctx} />
 
@@ -870,6 +587,7 @@ export function MissionControl() {
           repo={dossierProps.repo}
           number={dossierProps.number}
           onClose={closeDossier}
+          onUpdated={fetchPipeline}
         />
       )}
     </div>

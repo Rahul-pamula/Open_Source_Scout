@@ -12,8 +12,8 @@ END $$;
 
 INSERT INTO auth.users (id) VALUES ('f0000000-0000-4000-8000-000000000001'), ('f0000000-0000-4000-8000-000000000002');
 INSERT INTO public.users (id) VALUES ('f0000000-0000-4000-8000-000000000001'), ('f0000000-0000-4000-8000-000000000002') ON CONFLICT DO NOTHING;
-INSERT INTO public.tracked_issues (id, user_id, github_issue_url, title, repo_name)
-VALUES ('f0000000-0000-4000-8000-000000000003', 'f0000000-0000-4000-8000-000000000001', 'https://github.com/gitpick-fixture/test/issues/1', 'RLS fixture', 'gitpick-fixture/test');
+INSERT INTO public.tasks (id, user_id, external_id, external_url, title, repo_name)
+VALUES ('f0000000-0000-4000-8000-000000000003', 'f0000000-0000-4000-8000-000000000001', 'fixture-1', 'https://github.com/gitpick-fixture/test/issues/1', 'RLS fixture', 'gitpick-fixture/test');
 INSERT INTO public.reconciliation_events (tracked_issue_id, event_type)
 VALUES ('f0000000-0000-4000-8000-000000000003', 'test');
 

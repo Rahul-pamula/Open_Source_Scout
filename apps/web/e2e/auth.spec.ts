@@ -84,3 +84,189 @@ test('cancelled OAuth returns a useful error screen on mobile', async ({ page })
   }));
   expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
 });
+
+test('compact pipeline keeps details on demand and persists stage changes across navigation', async ({
+  page,
+}) => {
+  await prepare(page);
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
+    route.fulfill({
+      json: {
+        bio: 'TypeScript developer',
+        github_handle: 'alice',
+        skills: ['typescript'],
+        experience_level: 'Intermediate',
+      },
+    }),
+  );
+  const tasks = [
+    {
+      id: 'saved',
+      title: 'Improve parser error messages',
+      state: 'DISCOVERED',
+      comment_status: 'uncertain',
+      repo_name: 'example/parser',
+      external_url: 'https://github.com/example/parser/issues/1',
+      updated_at: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'review',
+      title: 'Add keyboard navigation to search',
+      state: 'ASSIGNED',
+      contribution_checklist: { under_review: true },
+      repo_name: 'example/search',
+      external_url: 'https://github.com/example/search/issues/2',
+      updated_at: '2026-12-05T00:00:00Z',
+    },
+    {
+      id: 'merged',
+      title: 'Document the contribution workflow',
+      state: 'COMPLETED',
+      repo_name: 'example/docs',
+      external_url: 'https://github.com/example/docs/issues/3',
+      updated_at: '2026-12-04T00:00:00Z',
+    },
+  ];
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/tracking', (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === 'update_state') {
+      const task = tasks.find((t) => t.id === body.id)!;
+      task.state = body.state;
+      task.contribution_checklist = { under_review: body.state === 'REVIEW' };
+    }
+    return route.fulfill({ json: { data: body.action === 'list' ? tasks : null } });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=workspace-test');
+  await expect(page.getByRole('heading', { name: 'Recommended issues' })).toBeVisible();
+  await page.getByRole('link', { name: /^Review/ }).click();
+  const row = page.getByRole('button', { name: /Add keyboard navigation/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('link', { name: 'GitHub issue' })).toHaveCount(0);
+  await row.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('link', { name: 'GitHub issue' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to assigned' }).click();
+  await expect(page.getByRole('heading', { name: 'No review issues yet' })).toBeVisible();
+  await page.getByRole('link', { name: /^Assigned/ }).click();
+  await expect(page.getByRole('button', { name: /Add keyboard navigation/ })).toBeVisible();
+  await page.getByRole('link', { name: /^Saved/ }).click();
+  await expect(page.getByRole('button', { name: /Improve parser error messages/ })).toBeVisible();
+  await expect(page.getByText('Saved · comment not confirmed')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: /Improve parser error messages/ }).click();
+  await expect(page.getByRole('button', { name: 'Check GitHub' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/pipeline-mobile.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('link', { name: /^Merged/ }).click();
+  await expect(
+    page.getByRole('button', { name: /Document the contribution workflow/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Contribution notes URL' })).toHaveCount(0);
+  await page.screenshot({
+    path: 'test-results/pipeline-desktop.png',
+    fullPage: true,
+    animations: 'disabled',
+  });
+});
+
+test('documentation opens correctly on Pages paths and supports mobile search navigation', async ({
+  page,
+}) => {
+  await page.goto('/gitpick/dev/docs');
+  await expect(
+    page.getByRole('heading', { name: 'Start contributing with GitPick' }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.getByRole('textbox', { name: 'Search documentation' }).fill('uncertain');
+  await page
+    .getByRole('navigation', { name: 'Documentation', exact: true })
+    .getByRole('link', { name: 'Your Pipeline' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Manage your contributions' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('public setup directs users to the maintained BYOB guide without collecting secrets', async ({
+  page,
+}) => {
+  await page.goto('/gitpick/dev/');
+  await expect(
+    page.getByRole('heading', { name: 'Hosted for you. BYOB when you need it.' }),
+  ).toBeVisible();
+  await expect(page.getByText('100% Decentralized.')).toHaveCount(0);
+  await page.goto('/gitpick/dev/setup');
+  await expect(page.getByRole('heading', { name: 'Connect your own backend' })).toBeVisible();
+  await expect(page.getByText('Key Scratchpad')).toHaveCount(0);
+});
+
+test('a saved custom comment is reviewed before an explicit submission', async ({ page }) => {
+  await prepare(page);
+  await page.route('https://gitpick-browser-test.supabase.co/rest/v1/users**', (route) =>
+    route.fulfill({
+      json: {
+        bio: 'TypeScript developer',
+        github_handle: 'alice',
+        skills: ['typescript'],
+        experience_level: 'Intermediate',
+        custom_comment_enabled: true,
+        custom_comment_text: 'I would like to contribute a parser fix.',
+      },
+    }),
+  );
+  const issue = {
+    id: 'custom',
+    url: 'https://github.com/example/parser/issues/1',
+    title: 'Improve parser messages',
+    repoName: 'example/parser',
+    labels: [],
+    body: 'Please improve errors.',
+    state: 'open',
+    isAssigned: false,
+    createdAt: '2026-12-05T00:00:00Z',
+  };
+  let posted = 0;
+  let postedDraft = '';
+  await page.route('https://gitpick-browser-test.supabase.co/functions/v1/**', (route) => {
+    const body = route.request().postDataJSON();
+    if (route.request().url().endsWith('/engage')) {
+      posted++;
+      postedDraft = body.draft;
+      return route.fulfill({ json: { data: { commentId: 'mock-only', trackingPending: false } } });
+    }
+    if (route.request().url().endsWith('/tracking'))
+      return route.fulfill({
+        json: {
+          data: [
+            {
+              id: 'saved',
+              title: issue.title,
+              external_url: issue.url,
+              repo_name: issue.repoName,
+              state: posted ? 'ENGAGED' : 'DISCOVERED',
+              updated_at: issue.createdAt,
+            },
+          ],
+        },
+      });
+    if (body.action === 'get_issue') return route.fulfill({ json: { data: issue } });
+    return route.fulfill({ json: { data: null } });
+  });
+  await page.goto('/gitpick/dev/?auth_callback=1&code=custom-draft-test');
+  await page.getByRole('link', { name: /^Saved/ }).click();
+  await page.getByRole('button', { name: /Improve parser messages/ }).click();
+  await page.getByRole('button', { name: 'Review & request' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Comment Draft Editor' })).toHaveValue(
+    'I would like to contribute a parser fix.',
+  );
+  expect(posted).toBe(0);
+  await page
+    .getByRole('textbox', { name: 'Comment Draft Editor' })
+    .fill('Reviewed and edited request.');
+  await page.getByRole('button', { name: 'Claim Issue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Comment Posted' })).toBeVisible();
+  expect(posted).toBe(1);
+  expect(postedDraft).toBe('Reviewed and edited request.');
+});

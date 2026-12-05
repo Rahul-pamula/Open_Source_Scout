@@ -1,3 +1,4 @@
+import { consumeAI } from './aiQuota.ts';
 import { trackingService } from './tracking.ts';
 import type { GitHubAdapter } from './github.ts';
 import { claimDetector } from './claimDetector.ts';
@@ -62,6 +63,7 @@ export class AutonomousWorker {
       }
 
       try {
+        await consumeAI(userId, 3);
         const success = await this.processIssue(authHeader, userId, profile, trackedIssue, policy, githubClient);
         if (success) successCount++;
       } catch (error: any) {

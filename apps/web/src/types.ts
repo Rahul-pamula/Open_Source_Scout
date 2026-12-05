@@ -68,7 +68,14 @@ export interface ClaimResult {
 }
 
 export type IssueState =
-  'DISCOVERED' | 'EVALUATED' | 'DRAFTED' | 'ENGAGED' | 'ASSIGNED' | 'COMPLETED' | 'REJECTED';
+  | 'DISCOVERED'
+  | 'EVALUATED'
+  | 'DRAFTED'
+  | 'REVIEW'
+  | 'ENGAGED'
+  | 'ASSIGNED'
+  | 'COMPLETED'
+  | 'REJECTED';
 
 export type TaskPlatform = 'github' | 'jira' | 'linear' | 'manual';
 
@@ -93,6 +100,7 @@ export interface Task {
   labels?: string[];
   state: IssueState;
   match_score?: number;
+  comment_status?: 'saved' | 'pending' | 'uncertain' | 'confirmed';
   agent_status?: string;
   agent_ide?: string;
   pr_url?: string;

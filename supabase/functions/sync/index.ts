@@ -1,46 +1,60 @@
-import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
-import { corsHeaders } from '../_shared/cors.ts'
-import { requireAuth } from '../_shared/auth.ts'
-import { syncService } from '../_shared/sync.ts'
-
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+import { corsHeaders } from "../_shared/cors.ts";
+import { requireAuth } from "../_shared/auth.ts";
+import { createUserGitHubWriteClient } from "../_shared/github.ts";
+import {
+  reconcileTask,
+  verifyGitHubIdentity,
+} from "../_shared/pipelineRecovery.ts";
+import { userClient } from "../_shared/tracking.ts";
+import { errorStatus } from "../_shared/httpError.ts";
+Deno.serve(async (req) => {
+  const respond = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
   }
-
+  if (req.method !== "POST") {
+    return respond({ error: "Method not allowed" }, 405);
+  }
   try {
-    const user = await requireAuth(req)
-
-    if (req.method !== 'POST') {
-      return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-        status: 405,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      })
-    }
-
-    // Trigger the sync process
-    // We pass req.headers to allow passing a JWT for authenticated syncs, or fall back to service role.
-    const authHeader = req.headers.get('Authorization') || undefined
-    const { profile } = await req.json()
-    
-    if (!profile || !profile.github_handle) {
-      return new Response(JSON.stringify({ error: 'GitHub handle missing in profile' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      })
-    }
-
-    const { snapshots, health } = await syncService.startSync(user.id, profile.github_handle)
-
-    return new Response(JSON.stringify({ message: 'Sync completed successfully' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 200,
-    })
-  } catch (error: any) {
-    console.error('[sync-function] Error:', error)
-    return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 500,
-    })
+    const user = await requireAuth(req);
+    const auth = req.headers.get("Authorization")!;
+    const github = createUserGitHubWriteClient(req);
+    const login = await verifyGitHubIdentity(github, user);
+    // Oldest checks first. A bounded batch protects GitHub quota and function duration.
+    const { data, error } = await userClient(auth).from("tasks").select("id")
+      .eq("user_id", user.id).in("state", ["QUEUED", "ACTIVE"]).order(
+        "updated_at",
+        { ascending: true },
+      ).limit(5);
+    if (error) throw error;
+    const results = await Promise.allSettled(
+      (data || []).map((t) =>
+        reconcileTask(auth, user.id, t.id, github, login)
+      ),
+    );
+    const errors = results.flatMap((r, index) =>
+      r.status === "rejected"
+        ? [{
+          id: data![index].id,
+          message: r.reason instanceof Error
+            ? r.reason.message
+            : "Check failed",
+        }]
+        : []
+    );
+    return respond({
+      checked: results.length,
+      errors,
+      message:
+        "Checked up to five active issues. Open an issue to check it individually.",
+    });
+  } catch (error) {
+    return respond({
+      error: error instanceof Error ? error.message : "Sync failed",
+    }, errorStatus(error));
   }
-})
+});
