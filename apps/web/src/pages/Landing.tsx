@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { useState, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
@@ -224,17 +225,7 @@ export function Landing() {
       />
       {/* Top Navigation */}
       <header className="w-full max-w-6xl px-4 sm:px-6 py-4 sm:py-6 flex items-center justify-between z-10 relative">
-        <Link
-          to="/"
-          className="flex items-center gap-2 font-black text-base sm:text-xl text-zinc-900 tracking-tight hover:opacity-80 transition-opacity"
-        >
-          <img
-            src={`${import.meta.env.BASE_URL}favicon.png`}
-            alt="Logo"
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded shadow-sm"
-          />
-          <span>GitPick</span>
-        </Link>
+        <Brand />
         <nav className="flex items-center gap-3 sm:gap-6">
           <Link
             to="/docs"

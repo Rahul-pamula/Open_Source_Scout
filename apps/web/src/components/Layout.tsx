@@ -1,3 +1,4 @@
+import { Brand } from './Brand';
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, LogOut, LogIn, UserCircle, BookOpen } from 'lucide-react';
@@ -25,17 +26,7 @@ export function Layout() {
     <div className="min-h-screen bg-zinc-50 text-zinc-900 flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
       <nav className="hidden md:flex w-64 bg-white border-r border-zinc-200 flex-col p-4 flex-shrink-0 sticky top-0 h-screen">
-        <Link
-          to="/"
-          className="flex items-center gap-2 font-bold text-lg mb-8 tracking-tight hover:opacity-80 transition-opacity"
-        >
-          <img
-            src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="GitPick Logo"
-            className="w-7 h-7 object-contain"
-          />
-          GitPick
-        </Link>
+        <Brand className="mb-8" />
 
         <div className="flex flex-col space-y-1 flex-1">
           <Link
@@ -88,14 +79,7 @@ export function Layout() {
 
       {/* Mobile Top Bar */}
       <header className="md:hidden sticky top-0 z-30 bg-white border-b border-zinc-200 px-4 py-3 flex items-center justify-between shadow-sm">
-        <Link to="/" className="flex items-center gap-2 font-bold text-base tracking-tight">
-          <img
-            src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="GitPick Logo"
-            className="w-7 h-7 object-contain"
-          />
-          GitPick
-        </Link>
+        <Brand />
         {user && (
           <button
             onClick={handleSignOut}
