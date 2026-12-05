@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-DffatnX-.js";import{E as t}from"./index-_muFUGTx.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`assigned`})}export{r as AssignedPage};
