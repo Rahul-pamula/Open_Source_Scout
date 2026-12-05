@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../services/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -70,6 +70,8 @@ export function Identity() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [skillsError, setSkillsError] = useState(false);
+  const skillsRef = useRef<HTMLDivElement>(null);
 
   const byobUrl = localStorage.getItem('OSS_SUPABASE_URL')?.trim();
   const displayBackend = byobUrl ? byobUrl : 'Managed Cloud (RLS Protected)';
@@ -86,6 +88,7 @@ export function Identity() {
   }, [userProfile, oauthHandle]);
 
   const toggleSkill = (skill: string) => {
+    setSkillsError(false);
     const exists = selectedSkills.some((s) => s.toLowerCase() === skill.toLowerCase());
     if (exists) {
       setSelectedSkills((prev) => prev.filter((s) => s.toLowerCase() !== skill.toLowerCase()));
@@ -98,6 +101,7 @@ export function Identity() {
     if (e) e.preventDefault();
     const normalized = customSkill.trim();
     if (!normalized) return;
+    setSkillsError(false);
     if (!selectedSkills.some((s) => s.toLowerCase() === normalized.toLowerCase())) {
       setSelectedSkills((prev) => [...prev, normalized]);
     }
@@ -106,6 +110,15 @@ export function Identity() {
 
   const handleSave = async () => {
     if (!user) return;
+    const skills = selectedSkills.map((skill) => skill.trim()).filter(Boolean);
+    setErrorMessage(null);
+    if (skills.length === 0) {
+      setSkillsError(true);
+      skillsRef.current?.focus();
+      skillsRef.current?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    setSkillsError(false);
     setIsSaving(true);
     setSaveSuccess(false);
     setErrorMessage(null);
@@ -116,7 +129,7 @@ export function Identity() {
         id: user.id,
         bio,
         github_handle: verifiedHandle,
-        skills: selectedSkills,
+        skills,
         experience_level: experienceLevel,
         custom_comment_enabled: customCommentEnabled,
         custom_comment_text: customCommentText,
@@ -301,7 +314,13 @@ export function Identity() {
             </div>
 
             {/* Skills & Technologies */}
-            <div className="flex flex-col gap-3 pt-1">
+            <div
+              ref={skillsRef}
+              tabIndex={-1}
+              aria-label="Skills and technologies"
+              aria-describedby="profile-skills-help"
+              className="flex flex-col gap-3 pt-1 outline-none"
+            >
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-zinc-700">
                   Skills &amp; Technologies
@@ -317,6 +336,15 @@ export function Identity() {
                 )}
               </div>
 
+              <p
+                id="profile-skills-help"
+                role={skillsError ? 'alert' : undefined}
+                className={`text-xs ${skillsError ? 'text-red-700' : 'text-zinc-500'}`}
+              >
+                {skillsError
+                  ? 'Add at least one skill before saving.'
+                  : 'Select at least one skill, or add a custom skill below.'}
+              </p>
               <div className="flex flex-col gap-2.5 rounded-lg border border-zinc-100 bg-zinc-50/50 p-3.5">
                 {Object.entries(SKILL_CATEGORIES).map(([category, skills]) => (
                   <div
@@ -335,6 +363,7 @@ export function Identity() {
                           <button
                             key={skill}
                             type="button"
+                            aria-pressed={isSelected}
                             onClick={() => toggleSkill(skill)}
                             className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
                               isSelected
