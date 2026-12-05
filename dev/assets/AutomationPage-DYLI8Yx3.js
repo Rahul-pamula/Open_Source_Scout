@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-B9opJKJz.js";import{w as t}from"./index-DN80E6bd.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`claimed`})}export{r as AutomationPage};
