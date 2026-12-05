@@ -1,4 +1,4 @@
-import Groq from 'npm:groq-sdk';
+import Groq from 'https://esm.sh/groq-sdk@0.37.0';
 import type { NormalizedIssue, EvaluationResult, EngagementIntent, DraftResult } from './types.ts';
 import { getSecret } from './secrets.ts';
 

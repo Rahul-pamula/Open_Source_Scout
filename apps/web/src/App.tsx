@@ -5,6 +5,7 @@ import { Landing } from './pages/Landing';
 import { Connect } from './pages/Connect';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { hasSupabaseConfig } from './services/supabase';
+import { SessionError, SessionLoading } from './components/SessionStatus';
 
 const Setup = lazy(() => import('./pages/Setup').then((m) => ({ default: m.Setup })));
 const MissionControl = lazy(() =>
@@ -45,17 +46,14 @@ function ProtectedRoute({
   children: React.ReactNode;
   requireOnboarding?: boolean;
 }) {
-  const { user, userProfile, loading } = useAuth();
+  const { user, userProfile, loading, profileError, refreshProfile } = useAuth();
   const location = useLocation();
 
   if (!hasSupabaseConfig()) return <Navigate to="/signin" replace />;
-  if (loading)
-    return (
-      <div className="flex min-h-screen items-center justify-center text-zinc-500 font-mono text-sm">
-        Loading session...
-      </div>
-    );
+  if (loading) return <SessionLoading />;
   if (!user) return <Navigate to="/signin" replace />;
+  if (profileError)
+    return <SessionError message={profileError} onRetry={() => void refreshProfile()} />;
 
   const hasCompletedOnboarding = !!(userProfile?.bio?.trim() && userProfile?.github_handle?.trim());
 
@@ -70,6 +68,26 @@ function ProtectedRoute({
   return <>{children}</>;
 }
 
+function LandingOrCallback() {
+  const { search, hash } = useLocation();
+  const { user, loading, profileError, refreshProfile } = useAuth();
+  const params = new URLSearchParams(search);
+  if (
+    !params.has('auth_callback') &&
+    !params.has('code') &&
+    !params.has('error') &&
+    !hash.includes('error=')
+  )
+    return <Landing />;
+  if (loading) return <SessionLoading />;
+  if (profileError)
+    return <SessionError message={profileError} onRetry={() => void refreshProfile()} />;
+  if (user) return <Navigate to="/app" replace />;
+  return (
+    <SessionError message="Sign-in could not be completed. Please sign in again from this browser. If you cancelled on GitHub, you can safely try again." />
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -82,7 +100,7 @@ function App() {
           }
         >
           <Routes>
-            <Route path="/" element={<Landing />} />
+            <Route path="/" element={<LandingOrCallback />} />
             <Route path="/setup" element={<Setup />} />
             <Route path="/mcp-setup" element={<McpSetupPage />} />
             <Route path="/signin" element={<Connect />} />

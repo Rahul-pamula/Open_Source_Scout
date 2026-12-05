@@ -106,6 +106,9 @@ function ClaimedCard({
 export function AutomationPage() {
   const ctx = useOutletContext<MissionControlContextType>();
   const [searchQuery, setSearchQuery] = useState('');
+  const savedIssues = ctx.trackedIssues.filter((i) =>
+    ['DISCOVERED', 'EVALUATED', 'DRAFTED', 'QUEUED'].includes(i.state),
+  );
   const claimedIssues = ctx.trackedIssues.filter((i) => i.state === 'ENGAGED');
   const filteredClaimed = useMemo(
     () => filterTasksByQuery(claimedIssues, searchQuery),
@@ -187,12 +190,39 @@ export function AutomationPage() {
         />
       </div>
 
+      {savedIssues.length > 0 && (
+        <section
+          aria-label="Saved requests"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4"
+        >
+          <h2 className="font-semibold text-sm text-amber-950">Saved · comment not confirmed</h2>
+          <p className="mt-1 text-xs leading-5 text-amber-800">
+            These issues are saved, but GitPick has not confirmed a posted comment. Check the GitHub
+            thread before trying again.
+          </p>
+          <ul className="mt-3 divide-y divide-amber-200">
+            {savedIssues.map((issue) => (
+              <li key={issue.id} className="flex items-center justify-between gap-4 py-3">
+                <span className="text-sm text-zinc-800">{issue.title}</span>
+                <Link
+                  className="shrink-0 text-sm font-semibold text-emerald-800 underline"
+                  to={`?issue=${encodeURIComponent(`${issue.repo_name}/${(issue.external_url || issue.github_issue_url || '').split('/').pop()}`)}`}
+                >
+                  Review request
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Rate limit warning */}
       <div className="bg-yellow-50 border border-yellow-200 p-3 flex gap-2 items-start text-[10px] text-yellow-800 font-mono">
         <AlertTriangle size={14} className="shrink-0 mt-0.5 text-yellow-600" />
         <p>
           <strong>WARNING:</strong> Excessive automated engagement may trigger GitHub bot detection.
-          Automation is strictly rate-limited to 25 issues per day.
+          Server limits apply to your account, each repository, and the service. Review each issue
+          before requesting assignment.
         </p>
       </div>
 

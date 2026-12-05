@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LayoutDashboard, LogOut, LogIn, UserCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -5,6 +6,20 @@ import { useAuth } from '../contexts/AuthContext';
 export function Layout() {
   const { user, signOut } = useAuth();
   const location = useLocation();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+    } catch {
+      setSignOutError('Could not sign out. Check your connection and try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900 flex flex-col md:flex-row">
@@ -44,7 +59,8 @@ export function Layout() {
             <div className="flex flex-col space-y-2">
               <div className="text-sm font-medium text-zinc-500 truncate px-2">{user.email}</div>
               <button
-                onClick={signOut}
+                onClick={handleSignOut}
+                disabled={signingOut}
                 className="flex items-center space-x-2 p-2 hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900 rounded-md text-left w-full transition-colors"
               >
                 <LogOut size={16} />
@@ -75,7 +91,8 @@ export function Layout() {
         </Link>
         {user && (
           <button
-            onClick={signOut}
+            onClick={handleSignOut}
+            disabled={signingOut}
             className="flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 transition-colors p-1.5 rounded"
           >
             <LogOut size={14} />
@@ -86,6 +103,11 @@ export function Layout() {
 
       {/* Main Content */}
       <main className="flex-1 p-4 md:p-8 pb-24 md:pb-8">
+        {signOutError && (
+          <p role="alert" className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+            {signOutError}
+          </p>
+        )}
         <Outlet />
       </main>
 

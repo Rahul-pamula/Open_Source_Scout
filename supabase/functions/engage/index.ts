@@ -1,4 +1,6 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
+import { parseGitHubTarget } from '../_shared/githubTarget.ts'
+import { errorStatus } from '../_shared/httpError.ts'
 import { corsHeaders } from '../_shared/cors.ts'
 import { requireAuth } from '../_shared/auth.ts'
 import { createUserGitHubWriteClient } from '../_shared/github.ts'
@@ -40,6 +42,7 @@ serve(async (req) => {
       })
     }
 
+    parseGitHubTarget(owner, repo, number)
     const userGitHub = createUserGitHubWriteClient(req)
 
     // Validate issue exists and is open
@@ -79,7 +82,7 @@ serve(async (req) => {
   } catch (error: any) {
     console.error('[engage-function] Error:', error)
     
-    let status = 500
+    let status = errorStatus(error)
     if (error.message.includes('Rate Limiter') || error.message.includes('AUTONOMOUS_RATE_LIMIT_REACHED') || error.message.includes('DAILY_AUTONOMOUS_BUDGET_EXHAUSTED')) {
       status = 429
     } else if (error.message.includes('IDEMPOTENCY_ERROR')) {

@@ -90,6 +90,7 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
         const { data: issueResData, error: issueError } = await supabase.functions.invoke(
           'dossier',
           {
+            headers: getGitHubTokenHeaders(),
             body: { action: 'get_issue', owner, repo, number },
           },
         );
@@ -301,6 +302,23 @@ export function DossierPanel({ owner, repo, number, onClose }: DossierPanelProps
               body: { action: 'update_state', id: tracked.id, state: 'ENGAGED' },
             });
             if (!trackErr) trackingSucceeded = true;
+          } else if (issue) {
+            const { error: saveError } = await supabase.functions.invoke('tracking', {
+              body: {
+                action: 'save',
+                issueData: {
+                  external_url: issue.url,
+                  github_issue_url: issue.url,
+                  external_id: number,
+                  platform: 'github',
+                  title: issue.title,
+                  repo_name: issue.repoName,
+                  initial_state: 'ENGAGED',
+                  claimed_via: 'MANUAL',
+                },
+              },
+            });
+            trackingSucceeded = !saveError;
           }
         }
       } catch (trackError) {

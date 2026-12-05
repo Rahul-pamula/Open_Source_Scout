@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ['main']
     paths-ignore:
       - 'public-testing-reports/**'
   pull_request:
@@ -36,8 +36,19 @@ jobs:
       - name: Lint Frontend
         run: npm run lint --workspace=apps/web
 
+      - name: Test Frontend
+        run: npm test --workspace=apps/web
+
       - name: Build Frontend
+        env:
+          VITE_BASE_PATH: /gitpick/dev/
         run: npm run build --workspace=apps/web
+
+      - name: Install browser
+        run: npm exec --workspace=apps/web -- playwright install --with-deps chromium
+
+      - name: Browser smoke tests
+        run: npm run test:e2e --workspace=apps/web
 
       - name: Test CLI
         run: npm run test --workspace=packages/cli
@@ -50,3 +61,14 @@ jobs:
 
       - name: Security Audit
         run: node scripts/security-audit.js
+
+  backend:
+    name: Backend typecheck and validation tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/*/index.ts
+      - run: deno test supabase/functions/_shared/*.test.ts

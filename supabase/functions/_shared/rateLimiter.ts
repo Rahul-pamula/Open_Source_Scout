@@ -3,19 +3,8 @@ import { getSecret } from './secrets.ts';
 
 export class RateLimiterService {
   
-  private getClient(authHeader?: string) {
-    const SUPABASE_URL = getSecret('SUPABASE_URL');
-    if (authHeader) {
-      const SUPABASE_ANON_KEY = getSecret('SUPABASE_ANON_KEY');
-      return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { Authorization: authHeader } }
-      });
-    }
-    const SUPABASE_SERVICE_ROLE_KEY = getSecret('SUPABASE_SERVICE_ROLE_KEY');
-    if (!SUPABASE_SERVICE_ROLE_KEY) {
-      throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for autonomous operations.');
-    }
-    return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  private getClient(_authHeader?: string) {
+    return createClient(getSecret('SUPABASE_URL'), getSecret('SUPABASE_SERVICE_ROLE_KEY'));
   }
 
   // Configurable Limits

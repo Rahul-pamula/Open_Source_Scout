@@ -19,7 +19,6 @@ describe('Profile Lifecycle & Experience Level Integration', () => {
 
   it('progresses through all experience levels: Beginner -> Intermediate -> Senior', () => {
     let currentProfile: UserProfile = createDefaultUserProfile({
-      id: 'usr_123',
       user_metadata: { user_name: 'testuser' },
     });
 

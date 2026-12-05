@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { supabase } from '../services/supabase';
+import { readDiscoveryCache, writeDiscoveryCache } from '../services/discoveryCache';
+import { selectDiverseIssues } from '../utils/discoveryResults';
+import { supabase, getGitHubTokenHeaders } from '../services/supabase';
 import type { ScoutedIssue, Task, NormalizedIssue } from '../types';
 import type { ExperienceLevel } from '../types/user';
 import { buildGitHubSearchQuery, buildRelaxedGitHubSearchQuery } from '../utils/queryBuilder';
@@ -28,31 +30,27 @@ export function useIssueDiscovery({
   trackedIssues,
   onNotify,
 }: UseIssueDiscoveryOptions) {
-  const [scoutedIssues, setScoutedIssues] = useState<ScoutedIssue[]>(() => {
-    const cached = sessionStorage.getItem('scout_discovered_issues');
-    return cached ? JSON.parse(cached) : [];
-  });
+  const [cached] = useState(readDiscoveryCache);
+  const [scoutedIssues, setScoutedIssues] = useState<ScoutedIssue[]>(cached.issues);
+  const scanInFlight = useRef(false);
+  const scanController = useRef<AbortController | null>(null);
+  useEffect(() => () => scanController.current?.abort(), []);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryStatus, setDiscoveryStatus] = useState<string | null>(null);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [activeQueryTelemetry, setActiveQueryTelemetry] = useState<string | null>(null);
-  const [lastScanTime, setLastScanTime] = useState<number | null>(() => {
-    const cached = sessionStorage.getItem('scout_last_scan_time');
-    return cached ? parseInt(cached, 10) : null;
-  });
+  const [lastScanTime, setLastScanTime] = useState<number | null>(cached.scannedAt);
 
-  // Sync to sessionStorage
   useEffect(() => {
-    if (scoutedIssues.length > 0) {
-      sessionStorage.setItem('scout_discovered_issues', JSON.stringify(scoutedIssues));
-    }
-    if (lastScanTime) {
-      sessionStorage.setItem('scout_last_scan_time', lastScanTime.toString());
-    }
+    writeDiscoveryCache(scoutedIssues, lastScanTime);
   }, [scoutedIssues, lastScanTime]);
 
   const handleDiscover = useCallback(async () => {
-    if (isDiscovering) return;
+    if (scanInFlight.current) return;
+    scanInFlight.current = true;
+    const controller = new AbortController();
+    scanController.current = controller;
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
     try {
       setIsDiscovering(true);
       setDiscoveryError(null);
@@ -91,6 +89,8 @@ export function useIssueDiscovery({
 
       // Fetch issues using Two-Stage Repo-First Search (stars + topics) with star-enforced fallback
       const { data: searchData, error: searchError } = await supabase.functions.invoke('search', {
+        headers: getGitHubTokenHeaders(),
+        signal,
         body: {
           query: dynamicSearchQuery,
           repoQuery,
@@ -101,6 +101,7 @@ export function useIssueDiscovery({
         },
       });
 
+      if (controller.signal.aborted) return;
       if (searchError) throw new Error('Failed to fetch from GitHub: ' + searchError.message);
 
       let rawEligibleIssues: NormalizedIssue[] = searchData.data || [];
@@ -115,17 +116,28 @@ export function useIssueDiscovery({
 
         const { data: relaxedData, error: relaxedError } = await supabase.functions.invoke(
           'search',
-          { body: { query: relaxedQuery, limit: 50 } },
+          {
+            headers: getGitHubTokenHeaders(),
+            signal,
+            body: {
+              query: relaxedQuery,
+              minStars: prefs.focusMode === 'all' ? 0 : prefs.minStars,
+              limit: 25,
+            },
+          },
         );
 
+        if (controller.signal.aborted) return;
+        if (relaxedError) throw relaxedError;
         if (!relaxedError && relaxedData?.data && relaxedData.data.length > 0) {
           rawEligibleIssues = relaxedData.data;
           onNotify?.('success', 'Broadened search parameters to find opportunities');
         } else {
           setDiscoveryStatus(null);
           setDiscoveryError(
-            "Scout couldn't find a strong match yet. Try updating your Agent Directives.",
+            'No matching issues found yet. Try adding skills to your profile or choosing a broader repository preference.',
           );
+          setScoutedIssues([]);
           setLastScanTime(Date.now());
           setIsDiscovering(false);
           return;
@@ -194,36 +206,14 @@ export function useIssueDiscovery({
         return timeB - timeA;
       });
 
-      // Deduplicate by (repoName + title) and enforce Repo Diversity Cap (max 2 issues per repo)
-      const MAX_PER_REPO = 2;
-      const seenRepoTitle = new Set<string>();
-      const repoCounts = new Map<string, number>();
-      const diverseIssues: ScoutedIssue[] = [];
-      const overflowIssues: ScoutedIssue[] = [];
-
-      for (const issue of rankedIssues) {
-        const repoKey = (issue.repoName || '').toLowerCase();
-        const titleKey = `${repoKey}::${(issue.title || '').trim().toLowerCase()}`;
-        if (seenRepoTitle.has(titleKey)) continue;
-        seenRepoTitle.add(titleKey);
-
-        const count = repoCounts.get(repoKey) ?? 0;
-        if (count < MAX_PER_REPO) {
-          repoCounts.set(repoKey, count + 1);
-          diverseIssues.push(issue);
-        } else {
-          overflowIssues.push(issue);
-        }
-      }
-
-      const newIssues =
-        diverseIssues.length >= 4
-          ? diverseIssues.slice(0, 10)
-          : [...diverseIssues, ...overflowIssues].slice(0, 6);
+      const newIssues = selectDiverseIssues(rankedIssues);
 
       if (newIssues.length === 0) {
         setDiscoveryStatus(null);
-        setDiscoveryError('Found issues, but they are already in your Active Pipeline.');
+        setScoutedIssues([]);
+        setDiscoveryError(
+          'These issues are already in your pipeline. Try a broader repository preference.',
+        );
         setLastScanTime(Date.now());
         setIsDiscovering(false);
         return;
@@ -233,14 +223,21 @@ export function useIssueDiscovery({
       setDiscoveryError(null);
       setDiscoveryStatus(null);
       setLastScanTime(Date.now());
-    } catch (err: any) {
-      setDiscoveryError(err.message || 'Scout encountered an error during discovery.');
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+      setDiscoveryError(
+        signal.aborted
+          ? 'The search took too long. Please try again.'
+          : err instanceof Error
+            ? err.message
+            : 'We could not complete the search. Please try again.',
+      );
       setDiscoveryStatus(null);
     } finally {
-      setIsDiscovering(false);
+      scanInFlight.current = false;
+      if (!controller.signal.aborted) setIsDiscovering(false);
     }
   }, [
-    isDiscovering,
     userProfile?.skills,
     userProfile?.experience_level,
     authSkills,
@@ -256,8 +253,11 @@ export function useIssueDiscovery({
       const now = Date.now();
       const fifteenMinutes = 15 * 60 * 1000;
       if (!lastScanTime || now - lastScanTime > fifteenMinutes) {
-        hasAutoScanned.current = true;
-        handleDiscover();
+        const timer = setTimeout(() => {
+          hasAutoScanned.current = true;
+          void handleDiscover();
+        }, 0);
+        return () => clearTimeout(timer);
       }
     }
   }, [userProfile, scoutedIssues.length, lastScanTime, isDiscovering, handleDiscover]);

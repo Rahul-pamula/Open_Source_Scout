@@ -17,6 +17,21 @@ export function Connect() {
   const [searchParams] = useSearchParams();
   const isByobMode = searchParams.get('mode') === 'byob';
 
+  const [error, setError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
+
+  const handleSignIn = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setError(null);
+    try {
+      await signInWithGithub();
+    } catch {
+      setError('GitHub sign-in could not start. Please check your connection and try again.');
+      setSigningIn(false);
+    }
+  };
+
   const [url, setUrl] = useState('');
   const [key, setKey] = useState('');
   const [consentAccepted, setConsentAccepted] = useState(false);
@@ -27,9 +42,13 @@ export function Connect() {
     const trimmedUrl = url.trim();
     const trimmedKey = key.trim();
 
-    if (!trimmedUrl || !trimmedKey) return alert('Please provide both URL and Key.');
-
-    setSupabaseConfig(trimmedUrl, trimmedKey);
+    setError(null);
+    try {
+      setSupabaseConfig(trimmedUrl, trimmedKey);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save your backend configuration.');
+      return;
+    }
     // Reload to re-initialize the singleton supabase client and React contexts
     window.location.reload();
   };
@@ -40,6 +59,14 @@ export function Connect() {
     <div className="min-h-screen bg-zinc-50 flex flex-col items-center justify-center p-4 font-sans">
       <div className="max-w-md w-full">
         <div className="mb-8 text-center">
+          {error && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
+              {error}
+            </p>
+          )}
           {showConnectForm ? (
             <>
               <Server className="h-10 w-10 text-zinc-900 mx-auto mb-3" />
@@ -78,8 +105,8 @@ export function Connect() {
               </h3>
               <p className="text-xs text-zinc-500 mt-2">
                 <strong>What is BYOB?</strong> GitPick uses a "Bring Your Own Backend" architecture.
-                There are no central servers. You own 100% of your data and API execution. You must
-                provide your own Supabase project to use Scout.
+                Use your own Supabase project for your data and API execution, or return to
+                GitPick’s hosted sign-in.
               </p>
               <p className="text-xs text-zinc-500 mt-2">
                 <strong>Where to find these:</strong> Go to your Supabase Project Settings → API.
@@ -147,9 +174,11 @@ export function Connect() {
                 Privacy & GitHub Permissions
               </div>
               <p className="text-xs text-zinc-600 leading-relaxed">
-                Scout requests <code className="font-mono text-[11px]">public_repo</code> access{' '}
-                <strong>only</strong> to comment on public issues you choose to claim. Private
-                repositories are never accessed, and your OAuth token stays scoped to your session.
+                GitPick requests <code className="font-mono text-[11px]">public_repo</code> access{' '}
+                <strong>only</strong> to comment on public issues you choose to claim. GitPick uses
+                this permission for public issue comments. GitHub’s public_repo scope also permits
+                other public-repository actions; only grant access if you are comfortable with that
+                scope.
               </p>
               <label className="mt-3 flex items-start gap-2 cursor-pointer select-none">
                 <input
@@ -166,12 +195,12 @@ export function Connect() {
             </div>
 
             <button
-              onClick={signInWithGithub}
-              disabled={!consentAccepted}
+              onClick={handleSignIn}
+              disabled={!consentAccepted || signingIn}
               className="w-full flex items-center justify-center bg-[#24292F] text-white font-bold py-3 px-4 rounded hover:bg-[#24292F]/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
             >
               <GitBranch className="mr-2 h-5 w-5" />
-              Sign in with GitHub
+              {signingIn ? 'Opening GitHub…' : 'Sign in with GitHub'}
             </button>
 
             <p className="text-xs text-zinc-500 mt-4">

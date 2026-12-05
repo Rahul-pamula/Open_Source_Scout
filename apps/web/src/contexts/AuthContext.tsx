@@ -5,17 +5,21 @@ import {
   useState,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react';
-import { type Session, type User, type AuthChangeEvent } from '@supabase/supabase-js';
+import { type Session, type User } from '@supabase/supabase-js';
 import {
   supabase,
   hasSupabaseConfig,
   persistGitHubProviderToken,
   clearGitHubProviderToken,
+  getSupabaseConfig,
 } from '../services/supabase';
 import type { UserProfile, ExperienceLevel } from '../types/user';
 import { normalizeExperienceLevel, createDefaultUserProfile } from '../types/user';
+
+import { clearDiscoveryCache, scopeDiscoveryCache } from '../services/discoveryCache';
 
 export type { UserProfile, ExperienceLevel };
 
@@ -24,6 +28,7 @@ interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
+  profileError: string | null;
   signInWithGithub: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -34,114 +39,123 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const user = session?.user ?? null;
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(hasSupabaseConfig);
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const currentUser = useRef(user);
+  currentUser.current = user;
+  const requestVersion = useRef(0);
+  const inFlight = useRef<{ userId: string; promise: Promise<UserProfile> } | null>(null);
 
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async () => {
+    const target = currentUser.current;
+    if (!target) return;
+    const version = ++requestVersion.current;
+    setProfileLoading(true);
+    setProfileError(null);
     try {
-      const { data } = await supabase
-        .from('users')
-        .select(
-          'bio, skills, github_handle, automation_count_today, last_automation_date, custom_comment_enabled, custom_comment_text, experience_level',
-        )
-        .eq('id', userId)
-        .maybeSingle();
-
-      if (data) {
-        data.experience_level = normalizeExperienceLevel(data.experience_level);
+      // Share the request across StrictMode effect replay and simultaneous refreshes.
+      if (inFlight.current?.userId !== target.id) {
+        const promise = (async () => {
+          const { data, error } = await supabase
+            .from('users')
+            .select(
+              'bio, skills, github_handle, automation_count_today, last_automation_date, custom_comment_enabled, custom_comment_text, experience_level',
+            )
+            .eq('id', target.id)
+            .abortSignal(AbortSignal.timeout(15000))
+            .maybeSingle();
+          if (error) throw error;
+          return data
+            ? ({
+                ...data,
+                experience_level: normalizeExperienceLevel(data.experience_level),
+              } as UserProfile)
+            : createDefaultUserProfile(target);
+        })();
+        inFlight.current = { userId: target.id, promise };
       }
-      setUserProfile(data || createDefaultUserProfile(null));
-    } catch (e) {
-      console.error('Failed to fetch profile', e);
+      const profile = await inFlight.current.promise;
+      if (version === requestVersion.current && currentUser.current?.id === target.id) {
+        setUserProfile(profile);
+        setProfileUserId(target.id);
+      }
+    } catch {
+      if (version === requestVersion.current && currentUser.current?.id === target.id) {
+        setProfileError(
+          'We could not load your profile. Please try again. Your saved profile has not changed.',
+        );
+        setProfileUserId(target.id);
+      }
+    } finally {
+      if (version === requestVersion.current) {
+        inFlight.current = null;
+        setProfileLoading(false);
+      }
     }
   }, []);
 
-  const refreshProfile = useCallback(async () => {
-    if (user) {
-      await fetchProfile(user.id);
-    }
-  }, [user, fetchProfile]);
+  const refreshProfile = fetchProfile;
 
   useEffect(() => {
-    if (!hasSupabaseConfig()) {
-      setLoading(false);
-      return;
-    }
-
-    let mounted = true;
-    const hasAuthCode =
-      typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('code');
-
-    const initAuth = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!mounted) return;
-
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.provider_token) {
-        persistGitHubProviderToken(session.provider_token);
-      }
-
-      if (session?.user) {
-        await fetchProfile(session.user.id);
-      }
-
-      // If PKCE ?code= exchange is still in flight, let onAuthStateChange clear loading
-      if (mounted && (!hasAuthCode || session)) {
-        setLoading(false);
-      }
-    };
-
-    initAuth();
-
-    // Listen for auth changes
+    if (!hasSupabaseConfig()) return;
+    // INITIAL_SESSION handles initialization. Never await database work in this callback.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(
-      async (_event: AuthChangeEvent, session: Session | null) => {
-        if (!mounted) return;
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.provider_token) {
-          persistGitHubProviderToken(session.provider_token);
-        } else if (!session) {
-          clearGitHubProviderToken();
-        }
+    } = supabase.auth.onAuthStateChange((_event: string, nextSession: Session | null) => {
+      const nextId = nextSession?.user.id ?? null;
+      if (
+        scopeDiscoveryCache(nextId ? `${getSupabaseConfig()?.url}:${nextId}` : null) ||
+        !nextSession
+      ) {
+        clearGitHubProviderToken();
+      }
+      if (nextSession?.provider_token) persistGitHubProviderToken(nextSession.provider_token);
+      setSession(nextSession);
+      setAuthLoading(false);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
-        if (session?.user) {
-          await fetchProfile(session.user.id);
-        } else {
-          setUserProfile(null);
-        }
-
-        if (mounted) setLoading(false);
-      },
-    );
-
+  useEffect(() => {
+    if (user?.id) {
+      void fetchProfile();
+    } else {
+      setUserProfile(null);
+      setProfileUserId(null);
+      setProfileError(null);
+      setProfileLoading(false);
+      inFlight.current = null;
+    }
     return () => {
-      mounted = false;
-      subscription.unsubscribe();
+      requestVersion.current += 1;
     };
-  }, [fetchProfile]);
+  }, [user?.id, fetchProfile]);
+
+  const loading = authLoading || !!(user && (profileLoading || profileUserId !== user.id));
 
   const signInWithGithub = useCallback(async () => {
     if (!hasSupabaseConfig()) throw new Error('Supabase is not configured.');
-    await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'github',
       options: {
         scopes: 'public_repo read:user user:email',
-        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}app`,
+        // Use the real directory entry point: GitHub Pages cannot serve SPA callback routes.
+        redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}?auth_callback=1`,
       },
     });
+    if (error) throw error;
   }, []);
 
   const signOut = useCallback(async () => {
     if (!hasSupabaseConfig()) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
     clearGitHubProviderToken();
-    await supabase.auth.signOut();
+    clearDiscoveryCache();
   }, []);
 
   const updateExperienceLevel = useCallback(
@@ -172,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       userProfile,
       loading,
+      profileError,
       signInWithGithub,
       signOut,
       refreshProfile,
@@ -182,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       userProfile,
       loading,
+      profileError,
       signInWithGithub,
       signOut,
       refreshProfile,

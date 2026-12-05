@@ -1,10 +1,11 @@
 import { createClient, User } from 'https://esm.sh/@supabase/supabase-js@2'
+import { HttpError } from './httpError.ts'
 import { getSecret } from './secrets.ts'
 
 export async function requireAuth(req: Request): Promise<User> {
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
-    throw new Error('Missing Authorization header')
+    throw new HttpError(401, 'Unauthorized: Sign in to continue.')
   }
 
   const supabaseUrl = getSecret('SUPABASE_URL')
@@ -18,7 +19,7 @@ export async function requireAuth(req: Request): Promise<User> {
   const { data: { user }, error } = await supabase.auth.getUser()
 
   if (error || !user) {
-    throw new Error(`Unauthorized: ${error?.message || 'Invalid token'}`)
+    throw new HttpError(401, 'Unauthorized: Your session has expired. Please sign in again.')
   }
 
   return user

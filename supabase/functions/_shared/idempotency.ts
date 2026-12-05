@@ -3,29 +3,17 @@ import { getSecret } from './secrets.ts';
 
 export class IdempotencyService {
   
-  private getClient(authHeader?: string) {
-    const SUPABASE_URL = getSecret('SUPABASE_URL');
-    if (authHeader) {
-      const SUPABASE_ANON_KEY = getSecret('SUPABASE_ANON_KEY');
-      return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { Authorization: authHeader } }
-      });
-    }
-    // Fallback for autonomous worker
-    const SUPABASE_SERVICE_ROLE_KEY = getSecret('SUPABASE_SERVICE_ROLE_KEY');
-    if (!SUPABASE_SERVICE_ROLE_KEY) {
-      throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for autonomous operations.');
-    }
-    return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  private getClient(_authHeader?: string) {
+    return createClient(getSecret('SUPABASE_URL'), getSecret('SUPABASE_SERVICE_ROLE_KEY'));
   }
 
   /**
    * Deterministic canonicalization function:
    * SHA-256(repository + issue_number + engagement_intent + normalized_comment)
    */
-  async generateIdempotencyKey(repo: string, issueNumber: number, intent: string, draft: string): Promise<string> {
+  async generateIdempotencyKey(repo: string, issueNumber: number, intent: string, draft: string, userId: string): Promise<string> {
     const normalizedComment = draft.trim().replace(/\s+/g, ' ');
-    const payload = `${repo}:${issueNumber}:${intent}:${normalizedComment}`;
+    const payload = JSON.stringify([userId, repo.toLowerCase(), issueNumber, intent, normalizedComment]);
     const encoder = new TextEncoder();
     const data = encoder.encode(payload);
     const hashBuffer = await crypto.subtle.digest('SHA-256', data);
@@ -45,27 +33,22 @@ export class IdempotencyService {
     intent: string,
     draft: string
   ): Promise<string> {
-    const key = await this.generateIdempotencyKey(repoName, issueNumber, intent, draft);
+    const key = await this.generateIdempotencyKey(repoName, issueNumber, intent, draft, userId);
     const supabase = this.getClient(authHeader);
 
-    const { data, error } = await supabase
-      .from('engagement_log')
-      .insert({
-        user_id: userId,
-        repo_name: repoName,
-        issue_number: issueNumber,
-        intent: intent,
-        idempotency_key: key
-      })
-      .select()
-      .single();
-
-    if (error) {
-      if (error.code === '23505') { // Postgres unique violation code
-        throw new Error(`IDEMPOTENCY_ERROR: This engagement has already been attempted.`);
-      }
-      throw new Error(`Idempotency Lock Error: ${error.message}`);
-    }
+    const readLimit = (name: string, fallback: number) => {
+      const value = Number(Deno.env.get(name));
+      return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+    };
+    const { error } = await supabase.rpc('reserve_engagement', {
+      p_user_id: userId, p_repo: repoName, p_number: issueNumber,
+      p_intent: intent, p_key: key,
+      p_user_limit: readLimit('SCOUT_GLOBAL_DAILY_LIMIT', 5),
+      p_repo_limit: readLimit('SCOUT_REPO_DAILY_LIMIT', 2),
+      p_cooldown_minutes: readLimit('SCOUT_REPO_COOLDOWN_MINUTES', 30),
+      p_system_limit: readLimit('SCOUT_HARD_GLOBAL_DAILY_BUDGET', 50),
+    });
+    if (error) throw new Error(error.message);
 
     return key;
   }

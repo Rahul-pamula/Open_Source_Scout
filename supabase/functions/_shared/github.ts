@@ -1,4 +1,5 @@
 import type { NormalizedIssue, NormalizedComment, NormalizedRepo, GitHubSnapshot } from './types.ts';
+import { githubIssuePath } from './githubTarget.ts';
 import { getSecret } from './secrets.ts';
 
 export class GitHubAdapter {
@@ -19,7 +20,7 @@ export class GitHubAdapter {
   private get headers(): HeadersInit {
     const h: Record<string, string> = {
       'Accept': 'application/vnd.github.v3+json',
-      'User-Agent': 'Open-Source-Scout-Agent',
+      'User-Agent': 'GitPick',
     };
     const t = this.token;
     if (t) {
@@ -41,6 +42,7 @@ export class GitHubAdapter {
     const response = await fetch(url.toString(), {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {
@@ -65,6 +67,7 @@ export class GitHubAdapter {
     const response = await fetch(url.toString(), {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {
@@ -90,6 +93,7 @@ export class GitHubAdapter {
     const response = await fetch(url, {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
     });
     if (!response.ok) return null;
     const data = await response.json();
@@ -106,13 +110,14 @@ export class GitHubAdapter {
    * Fetch comments for a specific issue
    */
   async fetchIssueComments(owner: string, repo: string, issueNumber: number, page: number = 1): Promise<NormalizedComment[]> {
-    const url = new URL(`https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}/comments`);
+    const url = new URL(`${githubIssuePath(owner, repo, issueNumber)}/comments`);
     url.searchParams.append('per_page', '100'); // GitHub max
     url.searchParams.append('page', page.toString());
 
     const response = await fetch(url.toString(), {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {
@@ -128,10 +133,11 @@ export class GitHubAdapter {
    * Fetch a specific issue by owner, repo, and number
    */
   async fetchIssue(owner: string, repo: string, issueNumber: number): Promise<NormalizedIssue> {
-    const url = new URL(`https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`);
+    const url = new URL(githubIssuePath(owner, repo, issueNumber));
     const response = await fetch(url.toString(), {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {
@@ -352,11 +358,12 @@ export class GitHubAdapter {
       throw new Error('Cannot post comment without a GITHUB_TOKEN configured.');
     }
 
-    const url = `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}/comments`;
+    const url = `${githubIssuePath(owner, repo, issueNumber)}/comments`;
     
     const response = await fetch(url, {
       method: 'POST',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
       body: JSON.stringify({ body })
     });
 
@@ -376,10 +383,11 @@ export class GitHubAdapter {
    * Fetch a complete snapshot of an issue for Phase 6 Monitoring & Reconciliation.
    */
   async fetchSnapshot(owner: string, repo: string, issueNumber: number, trackedIssueId: string): Promise<GitHubSnapshot> {
-    const url = new URL(`https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`);
+    const url = new URL(githubIssuePath(owner, repo, issueNumber));
     const response = await fetch(url.toString(), {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(15000),
     });
 
     if (!response.ok) {

@@ -78,6 +78,12 @@ export class TrackingService {
         .select()
         .single();
 
+      if (error?.code === '23505') {
+        const existing = await supabase.from('tasks').select('*').eq('user_id', userId).eq('platform', taskPayload.platform).eq('external_id', issueId).single();
+        if (existing.error) throw existing.error;
+        return { ...existing.data, github_issue_url: existing.data.external_url };
+      }
+
       // Gracefully retry without claimed_via if tasks table schema cache lacks the column
       if (error && (error.message?.includes('claimed_via') || error.code === '42703' || error.code === 'PGRST204')) {
         delete taskPayload.claimed_via;
@@ -234,70 +240,9 @@ export class TrackingService {
   async updateIssueState(authHeader: string, id: string, requestedState: IssueState | string): Promise<Task> {
     const supabase = this.getClient(authHeader);
     
-    // Compatibility layer: Map Scout v1 UI states to v2 execution states
-    let newState = requestedState as IssueState;
-    if (newState === 'ENGAGED' || newState === 'ASSIGNED') newState = 'ACTIVE' as IssueState;
-    else if (newState === 'DISCOVERED' || newState === 'EVALUATED' || newState === 'DRAFTED') newState = 'QUEUED' as IssueState;
-    else if (newState === 'REJECTED') newState = 'CANCELLED' as IssueState;
-    
-    const transitions: Record<IssueState, IssueState[]> = {
-      'QUEUED': ['ACTIVE', 'CANCELLED'],
-      'ACTIVE': ['PAUSED', 'CANCEL_REQUESTED', 'BLOCKED', 'FAILED', 'COMPLETED', 'SUBMITTED', 'QUEUED'],
-      'PAUSED': ['ACTIVE', 'CANCEL_REQUESTED', 'QUEUED'],
-      'CANCEL_REQUESTED': ['STOPPING', 'CANCELLED', 'ACTIVE'],
-      'STOPPING': ['CANCELLED', 'FAILED'],
-      'BLOCKED': ['ACTIVE', 'CANCEL_REQUESTED', 'FAILED', 'QUEUED'],
-      'CANCELLED': ['QUEUED'], // Allow reviving a cancelled task
-      'FAILED': ['QUEUED', 'ACTIVE'], // Allow retrying
-      'COMPLETED': ['ACTIVE'], // Allow reopening
-      'SUBMITTED': ['ACTIVE'] // Allow reverting review
-    };
-
-    const allowedCurrentStates: IssueState[] = [];
-    for (const [key, allowedNextStates] of Object.entries(transitions)) {
-      if (allowedNextStates.includes(newState) || key === newState) {
-        allowedCurrentStates.push(key as IssueState);
-      }
-    }
-
-    const { data, error: updateError } = await supabase
-      .from('tasks')
-      .update({ state: newState })
-      .eq('id', id)
-      .in('state', allowedCurrentStates)
-      .select()
-      .single();
-
-    if (!updateError && data) {
-      return data;
-    }
-
-    // Fallback to legacy tracked_issues table
-    const legacyState = requestedState as string;
-    const { data: legacyData, error: legacyError } = await supabase
-      .from('tracked_issues')
-      .update({ state: legacyState })
-      .eq('id', id)
-      .select()
-      .single();
-
-    if (!legacyError && legacyData) {
-      const issueUrl = legacyData.github_issue_url || '';
-      return {
-        ...legacyData,
-        state: legacyData.state,
-        external_url: issueUrl,
-        github_issue_url: issueUrl,
-      };
-    }
-
-    if (updateError) {
-      if (updateError.code === 'PGRST116') {
-        throw new Error(`400: Invalid state transition. Target state ${newState} not allowed from current state.`);
-      }
-      throw new Error(`Supabase Update Error: ${legacyError?.message || updateError.message}`);
-    }
-    return data;
+    const { data, error } = await supabase.rpc('set_pipeline_state', { p_id: id, p_state: requestedState });
+    if (error) throw new Error(`400: ${error.message}`);
+    return data as Task;
   }
 
   async updateIssueChecklist(authHeader: string, id: string, checklist: any): Promise<void> {
@@ -308,40 +253,18 @@ export class TrackingService {
       updatePayload.interview_notes_url = checklist.interview_notes_url;
     }
 
-    const { error } = await supabase
-      .from('tasks')
-      .update(updatePayload)
-      .eq('id', id);
-
-    if (error) {
-      // Fallback to legacy tracked_issues table
-      const { error: legacyError } = await supabase
-        .from('tracked_issues')
-        .update({ contribution_checklist: checklist })
-        .eq('id', id);
-
-      if (!legacyError) {
-        return;
-      }
-
-      // Gracefully fall back to updating only contribution_checklist if column is missing on tasks
-      if (
-        updatePayload.interview_notes_url &&
-        (error.message.includes('column') || error.code === '42703')
-      ) {
-        const { error: fallbackError } = await supabase
-          .from('tasks')
-          .update({ contribution_checklist: checklist })
-          .eq('id', id);
-        if (fallbackError) throw new Error(`Supabase Update Error: ${fallbackError.message}`);
-        return;
-      }
-      throw new Error(`Supabase Update Error: ${legacyError.message || error.message}`);
+    for (const table of ['tasks', 'tracked_issues']) {
+      const { data, error } = await supabase.from(table).update(updatePayload).eq('id', id).select('id').maybeSingle();
+      if (error) throw new Error(`Supabase Update Error: ${error.message}`);
+      if (data) return;
     }
+    throw new Error('400: Task not found.');
   }
 
   async updateNotesUrl(authHeader: string, id: string, notesUrl: string): Promise<void> {
     const supabase = this.getClient(authHeader);
+    if (typeof notesUrl !== 'string' || (notesUrl && !/^https?:\/\//i.test(notesUrl))) throw new Error('400: Notes URL must use HTTP or HTTPS.');
+    if (notesUrl) { try { new URL(notesUrl); } catch { throw new Error('400: Invalid notes URL.'); } }
 
     let currentChecklist: any = {};
     const { data: task } = await supabase

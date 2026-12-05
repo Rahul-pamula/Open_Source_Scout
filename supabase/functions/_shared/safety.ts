@@ -28,7 +28,7 @@ export class SafetyGateService {
     draftResult: DraftResult
   ): SafetyGateResult {
     
-    const GLOBAL_KILL_SWITCH = process.env.AUTONOMOUS_ENGAGEMENT_ENABLED === 'false';
+    const GLOBAL_KILL_SWITCH = Deno.env.get('AUTONOMOUS_ENGAGEMENT_ENABLED') === 'false';
 
     const checks = {
       // Is L3 fully enabled? (Kill switch check)

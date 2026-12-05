@@ -49,7 +49,7 @@ describe('Discovery to Defense Full 4-Phase Lifecycle Integration Test', () => {
     assert.ok(taxonomy.frameworks.includes('React'));
 
     const searchQuery = buildGitHubSearchQuery({
-      languages: taxonomy.languages,
+      skills: profile.skills,
       experienceLevel: profile.experience_level,
       limitLanguages: 2,
     });

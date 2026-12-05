@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { fetchPipelineRecords } from '../services/pipelineService';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, getGitHubTokenHeaders } from '../services/supabase';
 import type { Task } from '../types';
@@ -16,7 +17,6 @@ import {
 import { useSearchParams, Outlet, Link, useLocation } from 'react-router-dom';
 import { DossierPanel } from '../components/DossierPanel';
 import { useIssueDiscovery } from '../hooks/useIssueDiscovery';
-import type { ExperienceLevel } from '../types/user';
 
 type Toast = { id: number; type: 'success' | 'error'; message: string };
 
@@ -24,12 +24,7 @@ export function MissionControl() {
   const location = useLocation();
   const { session, user, userProfile: authProfile } = useAuth();
 
-  // -- Profile Data --
-  const [userProfile, setUserProfile] = useState<{
-    bio: string;
-    skills: string[];
-    experience_level?: ExperienceLevel;
-  } | null>(null);
+  const userProfile = authProfile;
 
   // -- Tracking State (Active Pipeline) --
   const [isSyncing, setIsSyncing] = useState(false);
@@ -76,55 +71,18 @@ export function MissionControl() {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
   }, []);
 
-  // Initialization & Profile Fetch — runs only when user ID changes (login/logout)
   useEffect(() => {
-    if (!user?.id) return;
-    let mounted = true;
-    supabase
-      .from('users')
-      .select(
-        'bio, skills, automation_count_today, last_automation_date, github_handle, experience_level',
-      )
-      .eq('id', user.id)
-      .maybeSingle()
-      .then(
-        ({
-          data,
-        }: {
-          data: {
-            bio: string;
-            skills: string[];
-            automation_count_today: number;
-            last_automation_date: string;
-            github_handle: string;
-            experience_level?: ExperienceLevel;
-          } | null;
-        }) => {
-          if (mounted && data) {
-            setUserProfile(data);
-            // Reset count if it's a new day
-            const today = new Date().toISOString().split('T')[0];
-            const lastDate = data.last_automation_date || '';
-            if (lastDate !== today) {
-              setAutomationCountToday(0);
-              supabase
-                .from('users')
-                .update({ automation_count_today: 0, last_automation_date: today })
-                .eq('id', user.id);
-            } else {
-              setAutomationCountToday(data.automation_count_today || 0);
-            }
-          }
-        },
-      );
-    fetchPipeline();
-    return () => {
-      mounted = false;
-    };
+    const today = new Date().toISOString().split('T')[0];
+    setAutomationCountToday(
+      authProfile?.last_automation_date === today ? authProfile.automation_count_today : 0,
+    );
+  }, [authProfile]);
+
+  useEffect(() => {
+    if (user?.id) void fetchPipeline();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  // -- Discovery Hook (Encapsulated Query, Relaxation & Telemetry) --
   const {
     scoutedIssues,
     setScoutedIssues,
@@ -166,7 +124,7 @@ export function MissionControl() {
       }
       const [owner, repo, , number] = parts;
 
-      const githubHandle = (userProfile as any)?.github_handle || 'developer';
+      const githubHandle = userProfile?.github_handle || 'developer';
       const defaultMessage = `Hi! I'd love to work on this issue. I'm @${githubHandle} and I have experience with the relevant tech stack. Could I be assigned this one? I'll have a fix ready soon! 🙌`;
 
       // 1. Secure the Lock: Save to pipeline directly as DRAFTED first
@@ -271,42 +229,8 @@ export function MissionControl() {
         setIsTrackingLoading(true);
       }
 
-      let edgeTasks: any[] = [];
-      try {
-        const { data: resData, error: trackError } = await supabase.functions.invoke('tracking', {
-          body: { action: 'list' },
-        });
-        if (!trackError && resData?.data) {
-          edgeTasks = Array.isArray(resData.data) ? resData.data : [];
-        }
-      } catch (e) {
-        console.warn('Edge function tracking list fallback triggered:', e);
-      }
-
-      // Also query direct tables from Supabase client to guarantee legacy & migrated data
-      // (in case edge function has not yet redeployed or only returns tasks)
-      let directTasks: any[] = [];
-      try {
-        const { data: tasksData } = await supabase.from('tasks').select('*').eq('user_id', user.id);
-        if (tasksData) directTasks = tasksData;
-      } catch (e) {
-        console.warn('Direct tasks query fallback:', e);
-      }
-
-      let directTracked: any[] = [];
-      try {
-        const { data: trackedData } = await supabase
-          .from('tracked_issues')
-          .select('*')
-          .eq('user_id', user.id);
-        if (trackedData) directTracked = trackedData;
-      } catch (e) {
-        console.warn('Direct tracked_issues query fallback:', e);
-      }
-
-      // Deduplicate all records by github_issue_url / external_url / id
+      const allRecords = await fetchPipelineRecords(user.id);
       const recordMap = new Map<string, any>();
-      const allRecords = [...directTracked, ...directTasks, ...edgeTasks];
 
       for (const t of allRecords) {
         const key = t.github_issue_url || t.external_url || t.id;
@@ -334,6 +258,7 @@ export function MissionControl() {
           t.interview_notes_url || t.contribution_checklist?.interview_notes_url || '',
       }));
       setTasks(normalizedData);
+      setTrackingError(null);
     } catch (err: any) {
       console.error('Failed to load tracking:', err);
       setTrackingError('Failed to load tracking data');
@@ -418,7 +343,7 @@ export function MissionControl() {
         if (parts.length < 4 || parts[2] !== 'issues') continue;
         const [owner, repo, , number] = parts;
 
-        const githubHandle = (userProfile as any)?.github_handle || 'developer';
+        const githubHandle = userProfile?.github_handle || 'developer';
         const autoMessage = `Hi! I'd love to work on this issue. I'm @${githubHandle} and I'm interested in contributing here. Could I be assigned this one? I'll get started right away! 🚀`;
 
         // 1. Secure the Lock: Save to tracking as DRAFTED first
