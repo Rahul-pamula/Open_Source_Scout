@@ -20,7 +20,7 @@
     "@supabase/supabase-js": "^2.49.1",
     "gray-matter": "^4.0.3",
     "tree-kill": "^1.2.2",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.9",

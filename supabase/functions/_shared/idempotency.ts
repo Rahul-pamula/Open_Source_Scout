@@ -1,3 +1,4 @@
+import { engagementKey } from './engagementKey.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getSecret } from './secrets.ts';
 
@@ -12,13 +13,7 @@ export class IdempotencyService {
    * SHA-256(repository + issue_number + engagement_intent + normalized_comment)
    */
   async generateIdempotencyKey(repo: string, issueNumber: number, intent: string, draft: string, userId: string): Promise<string> {
-    const normalizedComment = draft.trim().replace(/\s+/g, ' ');
-    const payload = JSON.stringify([userId, repo.toLowerCase(), issueNumber, intent, normalizedComment]);
-    const encoder = new TextEncoder();
-    const data = encoder.encode(payload);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    return engagementKey(repo, issueNumber, intent, draft, userId);
   }
 
   /**

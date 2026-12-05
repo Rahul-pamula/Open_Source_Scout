@@ -20,6 +20,12 @@ Database verification scripts in `supabase/tests/database/01_private_telemetry.s
 
 Browser tests use the built frontend and real Supabase client with intercepted auth/database responses. They cover callback exchange, profile failure/retry, request counts, and a mobile cancellation flow. They do not substitute for testing GitHub consent with a real account.
 
+## Verification record
+
+The initial Dev rollout (`dev-be-v0.1.13`, `dev-fe-v0.1.25`) passed live authenticated smoke checks using a temporary Supabase account, which was deleted after testing. Pipeline reads succeeded; malformed GitHub targets, private telemetry reads, and browser calls to the server-only reservation RPC were rejected.
+
+Dependency updates remove the reported high/critical advisories, including the optional MCP's migration to Zod 4. The MCP typecheck, build, and 389 tests pass. The final audit still reports development-tool advisories in Tailwind typography's selector parser (moderate) and esbuild's Windows development server (low); these require targeted build-tool follow-up, not an untested forced downgrade.
+
 ## Next work, ordered by user impact
 
 1. Measure real authenticated search, dossier, and claim latency in Dev before setting p50/p95 targets. Record upstream rate-limit behavior as well as total duration.
