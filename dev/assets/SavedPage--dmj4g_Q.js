@@ -1,0 +1,1 @@
+import{t as e}from"./ContributionPage-DB0_xkTP.js";import{E as t}from"./index-BcGhKYIB.js";var n=t();function r(){return(0,n.jsx)(e,{stage:`saved`})}export{r as SavedPage};
