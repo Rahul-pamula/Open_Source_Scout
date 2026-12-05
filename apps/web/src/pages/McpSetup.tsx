@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Terminal, Check, Copy, HelpCircle, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
@@ -48,17 +49,7 @@ I am using [REPLACE WITH YOUR IDE — e.g. Cursor, VS Code + Cline, Claude Deskt
     <div className="min-h-screen bg-white flex flex-col font-sans">
       {/* Universal Header */}
       <header className="w-full bg-white border-b border-zinc-200 px-6 py-4 flex items-center justify-between mb-8 shadow-sm">
-        <Link
-          to="/"
-          className="flex items-center gap-2 font-black text-lg text-zinc-900 tracking-tight hover:opacity-80 transition-opacity"
-        >
-          <img
-            src={`${import.meta.env.BASE_URL}logo.png`}
-            alt="GitPick Logo"
-            className="w-7 h-7 object-contain"
-          />
-          GitPick
-        </Link>
+        <Brand />
         <Link
           to="/docs"
           className="text-sm font-bold text-zinc-500 hover:text-zinc-900 transition-colors"

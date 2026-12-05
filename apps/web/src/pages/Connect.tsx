@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -67,6 +68,7 @@ export function Connect() {
               {error}
             </p>
           )}
+          <Brand className="mb-5" />
           {showConnectForm ? (
             <>
               <Server className="h-10 w-10 text-zinc-900 mx-auto mb-3" />
@@ -79,13 +81,6 @@ export function Connect() {
             </>
           ) : (
             <>
-              <Link to="/" className="inline-flex items-center gap-2 mb-4">
-                <img
-                  src={`${import.meta.env.BASE_URL}favicon.png`}
-                  alt="GitPick"
-                  className="w-10 h-10 rounded-lg shadow-sm"
-                />
-              </Link>
               <h1 className="text-3xl font-black text-zinc-900 tracking-tight">
                 Sign in to GitPick
               </h1>

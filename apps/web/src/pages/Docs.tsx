@@ -1,3 +1,4 @@
+import { Brand } from '../components/Brand';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronRight, Menu, Search, X } from 'lucide-react';
@@ -55,13 +56,10 @@ export function Docs() {
         Skip to guide
       </a>
       <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-zinc-200 bg-white/95 px-5 backdrop-blur-sm lg:px-8">
-        <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="h-8 w-8" />
-          GitPick{' '}
-          <span className="ml-2 border-l border-zinc-200 pl-3 text-sm font-normal text-zinc-500">
-            Docs
-          </span>
-        </Link>
+        <div className="flex items-center gap-3">
+          <Brand />
+          <span className="border-l border-zinc-200 pl-3 text-sm text-zinc-500">Docs</span>
+        </div>
         <div className="flex items-center gap-4">
           <Link to="/app" className="text-sm font-medium text-emerald-700">
             Open app <span aria-hidden="true">↗</span>
